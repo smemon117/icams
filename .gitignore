@@ -1,0 +1,5 @@
+# Backups and exports downloaded from the app
+icams-backup-*.json
+icams-*.csv
+.DS_Store
+Thumbs.db

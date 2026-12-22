@@ -1,0 +1,1833 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>iCAMS — Continuing Airworthiness Management for Small Operators</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --navy:#0B1526;--blue:#2B7BE5;--blue-light:#EBF3FF;--green:#1DB368;--green-light:#E6F7EF;
+  --amber:#F5A623;--amber-light:#FEF6E7;--red:#E84545;--red-light:#FDECEC;--slate:#F0F3F9;--white:#FFFFFF;
+  --text-primary:#0F1C2E;--text-secondary:#4A5568;--text-muted:#8A96A8;--border:#E2E8F0;
+  --sidebar-w:240px;--topbar-h:60px;--radius:10px;
+  --shadow:0 1px 4px rgba(0,0,0,.08),0 4px 16px rgba(0,0,0,.06);
+  --sans:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --mono:'JetBrains Mono',ui-monospace,Consolas,monospace;
+}
+body{font-family:var(--sans);background:var(--slate);color:var(--text-primary);display:flex;min-height:100vh}
+.mono{font-family:var(--mono)}
+
+/* SIDEBAR */
+.sidebar{width:var(--sidebar-w);background:var(--navy);display:flex;flex-direction:column;position:fixed;top:0;left:0;height:100vh;z-index:100}
+.sidebar-logo{padding:20px 20px 16px;border-bottom:1px solid rgba(255,255,255,.07)}
+.logo-mark{display:flex;align-items:center;gap:10px}
+.logo-icon{width:34px;height:34px;background:var(--blue);border-radius:8px;display:flex;align-items:center;justify-content:center}
+.logo-icon svg{width:20px;height:20px;fill:white}
+.logo-name{font-size:15px;font-weight:700;color:white;letter-spacing:.02em;display:block}
+.logo-sub{font-size:10px;color:rgba(255,255,255,.4);letter-spacing:.06em;text-transform:uppercase}
+.nav-section{padding:12px 12px 8px;flex:1;overflow-y:auto}
+.nav-label{font-size:10px;font-weight:600;color:rgba(255,255,255,.3);letter-spacing:.1em;text-transform:uppercase;padding:0 8px;margin:14px 0 6px}
+.nav-label:first-child{margin-top:0}
+.nav-item{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;cursor:pointer;transition:background .15s;color:rgba(255,255,255,.55);font-size:13.5px;font-weight:500;position:relative;user-select:none}
+.nav-item:hover{background:rgba(255,255,255,.06);color:rgba(255,255,255,.85)}
+.nav-item.active{background:rgba(43,123,229,.22);color:white}
+.nav-item.active::before{content:'';position:absolute;left:0;top:50%;transform:translateY(-50%);width:3px;height:20px;background:var(--blue);border-radius:0 2px 2px 0}
+.nav-icon{width:18px;height:18px;flex-shrink:0;opacity:.7}
+.nav-item.active .nav-icon,.nav-item:hover .nav-icon{opacity:1}
+.nav-badge{margin-left:auto;background:var(--red);color:white;font-size:10px;font-weight:600;padding:2px 6px;border-radius:20px;font-family:var(--mono)}
+.nav-badge.amber{background:var(--amber);color:#3d2800}
+.nav-badge:empty{display:none}
+.sidebar-footer{padding:14px 16px;border-top:1px solid rgba(255,255,255,.07);display:flex;align-items:center;gap:10px;cursor:pointer}
+.avatar{width:32px;height:32px;background:var(--blue);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:white;flex-shrink:0}
+.user-name{font-size:12.5px;font-weight:600;color:white;display:block}
+.user-role{font-size:10.5px;color:rgba(255,255,255,.4)}
+
+/* MAIN */
+.main{margin-left:var(--sidebar-w);flex:1;display:flex;flex-direction:column;min-width:0;height:100vh}
+.topbar{height:var(--topbar-h);background:var(--white);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 24px;gap:16px;flex-shrink:0}
+.topbar-title{font-size:15px;font-weight:600;flex:1}
+.ac-selector{display:flex;align-items:center;gap:8px;background:var(--slate);border:1px solid var(--border);border-radius:8px;padding:7px 12px;cursor:pointer;font-size:13px;font-weight:500;transition:border-color .15s}
+.ac-selector:hover{border-color:var(--blue)}
+.ac-reg{font-family:var(--mono);font-weight:600;font-size:13px;color:var(--blue)}
+.ac-type{font-size:11.5px;color:var(--text-secondary)}
+.ac-menu{display:none;position:absolute;top:calc(100% + 6px);right:0;background:white;border:1px solid var(--border);border-radius:10px;box-shadow:var(--shadow);min-width:220px;z-index:200;overflow:hidden}
+.ac-menu.open{display:block}
+.ac-option{padding:10px 14px;cursor:pointer;font-size:13px;transition:background .1s}
+.ac-option:hover{background:var(--slate)}
+.ac-option .reg{font-family:var(--mono);font-weight:600;color:var(--blue)}
+.ac-option .typ{font-size:11.5px;color:var(--text-secondary);margin-top:1px}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:8px;font-size:13px;font-weight:500;cursor:pointer;border:none;transition:all .15s;font-family:var(--sans);white-space:nowrap}
+.btn-primary{background:var(--blue);color:white}.btn-primary:hover{background:#1f6dd4}
+.btn-outline{background:white;color:var(--text-primary);border:1px solid var(--border)}.btn-outline:hover{border-color:var(--blue);color:var(--blue)}
+.btn-danger{background:var(--red);color:white}.btn-danger:hover{background:#c93636}
+.btn-sm{padding:5px 10px;font-size:12px}
+.btn-xs{padding:3px 8px;font-size:11.5px;border-radius:6px}
+.btn-link{background:none;border:none;color:var(--blue);cursor:pointer;font-size:12px;font-family:var(--sans);padding:2px 4px}
+.btn-link:hover{text-decoration:underline}
+.btn-link.danger{color:var(--red)}
+
+.content{flex:1;padding:24px;overflow-y:auto}
+.page{display:none}.page.active{display:block}
+.section-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;gap:12px}
+.section-title{font-size:18px;font-weight:700}
+.section-sub{font-size:13px;color:var(--text-secondary);margin-top:2px}
+.card{background:var(--white);border-radius:var(--radius);border:1px solid var(--border);box-shadow:var(--shadow)}
+.card-header{padding:14px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.card-title{font-size:14px;font-weight:600}
+.card-body{padding:20px}
+.stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px}
+.stat-card{background:var(--white);border-radius:var(--radius);border:1px solid var(--border);padding:18px 20px;box-shadow:var(--shadow)}
+.stat-label{font-size:11.5px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px}
+.stat-value{font-size:28px;font-weight:700;font-family:var(--mono);line-height:1}
+.stat-sub{font-size:12px;color:var(--text-secondary);margin-top:6px;display:flex;align-items:center;gap:4px}
+.stat-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.badge{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:20px;font-size:11.5px;font-weight:600;font-family:var(--mono);white-space:nowrap}
+.badge-green{background:var(--green-light);color:#0a7a45}
+.badge-amber{background:var(--amber-light);color:#8a5900}
+.badge-red{background:var(--red-light);color:#a82020}
+.badge-blue{background:var(--blue-light);color:#1450a3}
+.badge-grey{background:#F1F3F6;color:#4A5568}
+.badge-dark{background:#8B0000;color:white}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th{padding:10px 14px;text-align:left;font-size:11px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:.06em;background:var(--slate);border-bottom:1px solid var(--border);white-space:nowrap}
+td{padding:11px 14px;font-size:13px;border-bottom:1px solid var(--border);vertical-align:top}
+tr:last-child td{border-bottom:none}
+tbody tr:hover td{background:#F7F9FC}
+td.desc{min-width:230px}
+.mono-cell{font-family:var(--mono);font-size:12.5px;white-space:nowrap}
+.sub{font-size:11.5px;color:var(--text-muted);margin-top:2px}
+.actions{white-space:nowrap}
+.prog-wrap{height:6px;background:var(--border);border-radius:3px;overflow:hidden;min-width:80px}
+.prog-bar{height:100%;border-radius:3px}
+.prog-green{background:var(--green)}.prog-amber{background:var(--amber)}.prog-red{background:var(--red)}
+.fleet-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px;margin-bottom:24px}
+.fleet-card{background:var(--white);border-radius:var(--radius);border:1px solid var(--border);box-shadow:var(--shadow);overflow:hidden;cursor:pointer;transition:transform .15s,box-shadow .15s}
+.fleet-card:hover{transform:translateY(-2px);box-shadow:0 4px 20px rgba(0,0,0,.1)}
+.fleet-card-header{padding:14px 18px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border)}
+.fleet-reg{font-family:var(--mono);font-size:16px;font-weight:700}
+.fleet-type{font-size:12px;color:var(--text-secondary);margin-top:2px}
+.health-pill{padding:4px 10px;border-radius:20px;font-size:11.5px;font-weight:700}
+.health-good{background:var(--green-light);color:#0a7a45}.health-warn{background:var(--amber-light);color:#8a5900}.health-crit{background:var(--red-light);color:#a82020}
+.fleet-card-body{padding:14px 18px;display:flex;justify-content:space-between;gap:8px}
+.fstat-label{font-size:10.5px;color:var(--text-muted);text-transform:uppercase;font-weight:600;letter-spacing:.05em;margin-bottom:2px;display:block}
+.fstat-val{font-family:var(--mono);font-size:13.5px;font-weight:600}
+.fleet-card-footer{padding:10px 18px;background:var(--slate);display:flex;gap:6px;flex-wrap:wrap}
+.mini-badge{font-size:11px;padding:3px 8px;border-radius:6px;font-weight:600}
+.gauge-wrap{display:flex;flex-direction:column;align-items:center;padding:8px 0 0}
+.gauge-canvas{position:relative;width:220px;height:130px}
+canvas#melGauge{position:absolute;top:0;left:0}
+.gauge-value-wrap{position:absolute;bottom:0;left:50%;transform:translateX(-50%);text-align:center}
+.gauge-score{font-family:var(--mono);font-size:34px;font-weight:700;line-height:1}
+.gauge-label{font-size:11px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:.07em;margin-top:3px}
+.risk-legend{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-top:10px}
+.risk-item{display:flex;align-items:center;gap:5px;font-size:11.5px;color:var(--text-secondary)}
+.risk-dot{width:8px;height:8px;border-radius:50%}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.arc-card{background:var(--white);border-radius:var(--radius);border:1px solid var(--border);padding:18px 20px;box-shadow:var(--shadow)}
+.arc-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:12.5px;gap:8px}
+.arc-row-label{color:var(--text-muted)}
+.arc-row-val{font-family:var(--mono);font-weight:600;text-align:right}
+.arc-days{font-size:24px;font-weight:700;font-family:var(--mono)}
+.check-item{display:flex;align-items:center;gap:8px;padding:9px 12px;border-radius:7px;font-size:13px;cursor:pointer;user-select:none}
+.check-item.done{background:var(--green-light)}.check-item.prog{background:var(--amber-light)}.check-item.todo{background:var(--slate);color:var(--text-muted)}
+.due-item{display:flex;align-items:center;gap:12px;padding:11px 16px;border-bottom:1px solid var(--border)}
+.due-item:last-child{border-bottom:none}
+.due-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0}
+.due-info{flex:1;min-width:0}
+.due-title{font-size:13px;font-weight:500}
+.due-meta{font-size:11.5px;color:var(--text-secondary);font-family:var(--mono);margin-top:1px}
+.due-when{font-size:12px;font-weight:600;font-family:var(--mono);text-align:right;flex-shrink:0}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.form-group{display:flex;flex-direction:column;gap:5px}
+.form-group.full{grid-column:1/-1}
+.form-label{font-size:12px;font-weight:600;color:var(--text-secondary)}
+.form-hint{font-size:11px;color:var(--text-muted)}
+.form-section{grid-column:1/-1;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--blue);margin-top:6px;padding-top:10px;border-top:1px solid var(--border)}
+.form-input,.form-select{padding:8px 11px;border:1px solid var(--border);border-radius:7px;font-size:13px;font-family:var(--sans);color:var(--text-primary);background:white;outline:none;width:100%}
+.form-input:focus,.form-select:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(43,123,229,.12)}
+.form-mono{font-family:var(--mono)}
+.form-note{margin-top:14px;font-size:12px;color:var(--text-secondary);background:var(--slate);padding:10px 12px;border-radius:7px}
+.inline-form{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap}
+.inline-form .form-group{min-width:110px}
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:500;align-items:center;justify-content:center}
+.modal-overlay.open{display:flex}
+.modal{background:white;border-radius:14px;width:600px;max-width:94vw;max-height:90vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+.modal-header{padding:18px 24px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.modal-title{font-size:15px;font-weight:700}
+.modal-close{width:28px;height:28px;border-radius:6px;background:var(--slate);border:none;cursor:pointer;font-size:16px;color:var(--text-secondary)}
+.modal-body{padding:20px 24px}
+.modal-footer{padding:14px 24px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:10px}
+.row{display:flex;gap:16px}.col{flex:1;min-width:0}
+.mt-12{margin-top:12px}.mt-20{margin-top:20px}.mb-16{margin-bottom:16px}
+.text-red{color:var(--red)}.text-amber{color:#c47f00}.text-green{color:#0f9a56}.text-blue{color:var(--blue)}
+.text-muted{color:var(--text-muted);font-size:12px}
+.fw600{font-weight:600}
+.empty-state{text-align:center;padding:40px 24px;color:var(--text-muted);font-size:13px}
+.callout{padding:12px 14px;border-radius:8px;font-size:12.5px;line-height:1.5}
+.callout-red{background:var(--red-light);border-left:3px solid var(--red);color:#7a1f1f}
+.callout-amber{background:var(--amber-light);border-left:3px solid var(--amber);color:#6b4500}
+.callout-blue{background:var(--blue-light);border-left:3px solid var(--blue);color:#163c74}
+.tag{display:inline-block;font-size:10.5px;padding:1px 6px;border-radius:5px;font-weight:600;margin-left:4px;vertical-align:middle}
+.tag-rep{background:#FCE7F3;color:#9d174d}
+.tag-late{background:var(--amber-light);color:#8a5900}
+.tag-void{background:#F1F3F6;color:#4A5568}
+.code-box{background:var(--navy);border-radius:8px;padding:14px;font-family:var(--mono);font-size:11px;color:#7EC8E3;line-height:1.8}
+::-webkit-scrollbar{width:6px;height:6px}::-webkit-scrollbar-thumb{background:#CBD5E0;border-radius:3px}
+.toast{position:fixed;bottom:24px;right:24px;background:#1A2744;color:white;padding:12px 18px;border-radius:10px;font-size:13px;font-weight:500;z-index:999;transform:translateY(80px);opacity:0;transition:all .3s;box-shadow:0 4px 20px rgba(0,0,0,.25);max-width:420px}
+.toast.show{transform:translateY(0);opacity:1}
+.toast-green{background:#0f5c35}.toast-red{background:#7a1f1f}.toast-amber{background:#7a5200}
+/* REPORT */
+.report{background:white;padding:28px 32px;border:1px solid var(--border);border-radius:var(--radius)}
+.report h1{font-size:18px;margin-bottom:4px}
+.report .rep-meta{display:grid;grid-template-columns:repeat(4,1fr);gap:8px 16px;font-size:12px;margin:14px 0 18px;padding:12px 0;border-top:2px solid var(--text-primary);border-bottom:1px solid var(--border)}
+.report .rep-meta b{display:block;font-size:10.5px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.05em}
+.report table th{background:#F4F6FA}
+.report td,.report th{padding:7px 9px;font-size:11.5px}
+.sign-row{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:36px;font-size:12px}
+.sign-row div{border-top:1px solid var(--text-primary);padding-top:6px}
+@media(max-width:1100px){.stat-grid{grid-template-columns:1fr 1fr}.grid2,.grid3{grid-template-columns:1fr}}
+@media print{
+  body{display:block;background:white}
+  .sidebar,.topbar,.no-print,.toast,.modal-overlay{display:none!important}
+  .main{margin:0;height:auto}.content{padding:0;overflow:visible}
+  .page{display:none!important}#page-reports{display:block!important}
+  .report{border:none;padding:0}
+  tbody tr:hover td{background:none}
+}
+</style>
+</head>
+<body>
+
+<nav class="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-mark">
+      <div class="logo-icon"><svg viewBox="0 0 24 24"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg></div>
+      <div><span class="logo-name">iCAMS</span><span class="logo-sub">Airworthiness Mgmt</span></div>
+    </div>
+  </div>
+  <div class="nav-section" id="nav">
+    <div class="nav-label">Overview</div>
+    <div class="nav-item" data-page="dashboard"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Fleet Dashboard</div>
+    <div class="nav-item" data-page="util"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>Utilisation Log</div>
+    <div class="nav-label">CAMO Modules</div>
+    <div class="nav-item" data-page="ad"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>AD / SB Tracker<span class="nav-badge" id="b-ad"></span></div>
+    <div class="nav-item" data-page="comp"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>Component Limits<span class="nav-badge" id="b-comp"></span></div>
+    <div class="nav-item" data-page="mp"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>Maintenance Programme<span class="nav-badge" id="b-mp"></span></div>
+    <div class="nav-item" data-page="mel"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>Deferred Defects / MEL<span class="nav-badge" id="b-mel"></span></div>
+    <div class="nav-item" data-page="arc"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89L17 22l-5-3-5 3 1.523-9.11"/></svg>ARC Manager<span class="nav-badge" id="b-arc"></span></div>
+    <div class="nav-label">Records &amp; Fleet</div>
+    <div class="nav-item" data-page="records"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>Technical Records</div>
+    <div class="nav-item" data-page="fleet"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg>Fleet Register</div>
+    <div class="nav-item" data-page="import"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Import from Excel</div>
+    <div class="nav-item" data-page="reports"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>Reports</div>
+    <div class="nav-item" data-page="settings"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Settings &amp; Backup</div>
+  </div>
+  <div class="sidebar-footer" onclick="nav('settings')">
+    <div class="avatar" id="userInitials">--</div>
+    <div><span class="user-name" id="userName"></span><span class="user-role" id="userRole"></span></div>
+  </div>
+</nav>
+
+<div class="main">
+  <div class="topbar">
+    <span class="topbar-title" id="pageTitle">Fleet Dashboard</span>
+    <div style="position:relative">
+      <div class="ac-selector" id="acSelector">
+        <span style="font-size:11px;color:var(--text-muted)">Aircraft:</span>
+        <span class="ac-reg" id="selReg">All Fleet</span>
+        <span class="ac-type" id="selType"></span>
+        <span style="color:var(--text-muted);font-size:10px">▾</span>
+      </div>
+      <div class="ac-menu" id="acMenu"></div>
+    </div>
+    <button class="btn btn-outline btn-sm" onclick="downloadBackup()" title="Download a full backup of all data">⬇ Backup</button>
+  </div>
+
+  <div class="content">
+    <div class="page" id="page-dashboard"></div>
+    <div class="page" id="page-util"></div>
+    <div class="page" id="page-ad"></div>
+    <div class="page" id="page-comp"></div>
+    <div class="page" id="page-mp"></div>
+    <div class="page" id="page-mel"></div>
+    <div class="page" id="page-arc"></div>
+    <div class="page" id="page-records"></div>
+    <div class="page" id="page-fleet"></div>
+    <div class="page" id="page-import"></div>
+    <div class="page" id="page-reports"></div>
+    <div class="page" id="page-settings"></div>
+  </div>
+</div>
+
+<!-- GENERIC FORM MODAL -->
+<div class="modal-overlay" id="formModal">
+  <div class="modal">
+    <div class="modal-header"><span class="modal-title" id="formTitle"></span><button class="modal-close" onclick="closeModal('formModal')">✕</button></div>
+    <div class="modal-body" id="formBody"></div>
+    <div class="modal-footer"><button class="btn btn-outline" onclick="closeModal('formModal')">Cancel</button><button class="btn btn-primary" id="formSave" onclick="submitForm()">Save</button></div>
+  </div>
+</div>
+<input type="file" id="impFile" accept=".xlsx,.xlsm,.csv,.txt,.tsv" style="display:none"/>
+<input type="file" id="restoreInput" accept=".json,application/json" style="display:none"/>
+<div class="toast" id="toast"></div>
+
+<script>
+'use strict';
+/* =========================================================
+   iCAMS — single-file, offline CAMO tool for small operators
+   Data lives in this browser's localStorage. Use Backup often.
+   ========================================================= */
+const KEY='icams.v1';
+const DAY=86400000;
+const DEFAULT_SETTINGS={user:'[Your Name]',role:'CAMO Engineer',soonDays:30,soonFH:100,soonFC:75,arcSoon:60,repWindow:30,repCount:3,compPct:90};
+const CAT_DAYS={B:3,C:10,D:120};
+const CAT_W={A:10,B:7,C:4,D:2,NM:4};
+const SYSTEMS=[
+  {name:'Flight controls',w:1.5,atas:['27']},
+  {name:'Hydraulics',w:1.5,atas:['29']},
+  {name:'Engines / APU',w:1.5,atas:['49','61','71','72','73','74','75','76','77','78','79','80']},
+  {name:'Fire protection',w:1.5,atas:['26']},
+  {name:'ECS / bleed',w:1.4,atas:['21','36']},
+  {name:'Landing gear',w:1.3,atas:['32']},
+  {name:'Fuel',w:1.3,atas:['28']},
+  {name:'Oxygen',w:1.3,atas:['35']},
+  {name:'Avionics / electrical',w:1.2,atas:['22','23','24','31','34']},
+  {name:'Cabin / other',w:1.0,atas:[]},
+];
+const RELATED=[['ECS / bleed','Engines / APU'],['Hydraulics','Flight controls'],['Hydraulics','Landing gear'],['Avionics / electrical','Flight controls'],['Fuel','Engines / APU'],['Fire protection','Engines / APU']];
+const ARC_CHECKLIST=[
+  'Continuing airworthiness records reviewed (tech log, CRSs)',
+  'Airframe / engine / propeller hours and cycles verified',
+  'Applicable ADs complied with and recorded',
+  'Life-limited parts within limits, traceable to birth',
+  'Maintenance programme tasks carried out as scheduled',
+  'Modifications and repairs recorded with approved data',
+  'Release certificates held for installed components',
+  'Deferred defects / MEL items within limits',
+  'Mass and balance statement current',
+  'Flight manual and placards match configuration',
+  'Physical survey of the aircraft completed',
+  'ARC issued or recommendation sent; authority notified'
+];
+
+let db=null;
+const state={page:'dashboard',ac:null};
+
+/* ---------- utilities ---------- */
+const $=s=>document.querySelector(s);
+const uid=()=>Math.random().toString(36).slice(2,8)+Date.now().toString(36).slice(-4);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=v=>v!==null&&v!==undefined&&v!==''&&!isNaN(v);
+const sum=(a,f)=>a.reduce((s,x)=>s+(+f(x)||0),0);
+const fmt=n=>num(n)?Math.round(n).toLocaleString('en-US'):'—';
+const fmt1=n=>num(n)?(+n).toLocaleString('en-US',{minimumFractionDigits:1,maximumFractionDigits:1}):'—';
+function localISO(d){return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10)}
+const todayISO=()=>localISO(new Date());
+function parseISO(s){const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)}
+function addDays(iso,n){const d=parseISO(iso);d.setDate(d.getDate()+Math.round(n));return localISO(d)}
+function addMonths(iso,n){const d=parseISO(iso);const day=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+Math.round(n));const last=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();d.setDate(Math.min(day,last));return localISO(d)}
+function daysBetween(a,b){return Math.round((parseISO(b)-parseISO(a))/DAY)}
+function fmtDate(iso){if(!iso)return '—';return parseISO(iso).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'})}
+function rng(seed){let s=seed>>>0;return()=>((s=(Math.imul(s,1664525)+1013904223)>>>0)/4294967296)}
+const acById=id=>db.aircraft.find(a=>a.id===id);
+const acReg=id=>acById(id)?.reg||'?';
+const vis=list=>state.ac?list.filter(x=>x.acId===state.ac):list;
+const ataKey=d=>String(d.ata||'').replace(/\D/g,'').slice(0,4);
+
+/* ---------- storage ---------- */
+function load(){
+  try{db=JSON.parse(localStorage.getItem(KEY))}catch(e){db=null}
+  if(!db||!db.aircraft){db=seed();save()}
+  normalise();
+}
+function save(){
+  try{localStorage.setItem(KEY,JSON.stringify(db))}
+  catch(e){showToast('Could not save: browser storage is full or blocked. Download a backup now.','red')}
+}
+function audit(action,entity,summary){
+  db.audit.unshift({id:uid(),ts:new Date().toISOString(),user:db.settings.user,action,entity,summary});
+  if(db.audit.length>5000)db.audit.length=5000;
+}
+
+/* ---------- core calculations ---------- */
+function acTotals(ac){
+  if(!ac)return {fh:0,fc:0};
+  const logs=db.util.filter(u=>u.acId===ac.id&&u.date>=ac.baseDate);
+  return {fh:(+ac.baseFH||0)+sum(logs,u=>u.fh),fc:(+ac.baseFC||0)+sum(logs,u=>u.fc)};
+}
+// Average daily utilisation over the last 90 days (falls back to planned utilisation)
+function acRates(ac){
+  const today=todayISO();
+  let start=addDays(today,-90);
+  if(ac.baseDate>start)start=ac.baseDate;
+  const span=daysBetween(start,today);
+  const logs=db.util.filter(u=>u.acId===ac.id&&u.date>=start&&u.date<=today);
+  if(span>=14&&logs.length>=3)return {fh:sum(logs,u=>u.fh)/span,fc:sum(logs,u=>u.fc)/span,src:`${span}-day average`};
+  return {fh:+ac.planFH||0,fc:+ac.planFC||0,src:'planned utilisation'};
+}
+// targets = absolute due points {fh, fc, date}; whichever comes first governs
+function dueFromTargets(ac,tg){
+  const s=db.settings,t=acTotals(ac),r=acRates(ac),today=todayISO(),parts=[];
+  const push=(u,at,rem,rate,soonLim)=>{
+    let days=rate>0?rem/rate:(rem<0?-1:Infinity);
+    parts.push({u,at,rem,days,soon:rem<=soonLim||days<=s.soonDays});
+  };
+  if(num(tg.fh))push('FH',+tg.fh,+tg.fh-t.fh,r.fh,s.soonFH);
+  if(num(tg.fc))push('FC',+tg.fc,+tg.fc-t.fc,r.fc,s.soonFC);
+  if(tg.date){const rem=daysBetween(today,tg.date);parts.push({u:'days',at:tg.date,rem,days:rem,soon:rem<=s.soonDays})}
+  if(!parts.length)return {status:'soon',label:'No limit set',parts,govern:null,forecast:null,daysLeft:null};
+  const govern=parts.reduce((a,b)=>b.days<a.days?b:a);
+  const status=parts.some(p=>p.rem<0)?'overdue':parts.some(p=>p.soon)?'soon':'ok';
+  const forecast=isFinite(govern.days)?addDays(today,Math.max(0,Math.floor(govern.days))):null;
+  return {status,parts,govern,forecast,daysLeft:govern.days};
+}
+function addNum(a,b){return num(a)&&num(b)?+a + +b:null}
+function intervalTargets(last,it){
+  return {fh:addNum(last.fh,it.intFH),fc:addNum(last.fc,it.intFC),date:(last.date&&(num(it.intDays)||num(it.intMonths)))?addMonths(addDays(last.date,+it.intDays||0),+it.intMonths||0):null};
+}
+function adCalc(a){
+  if(a.applicable==='Not applicable')return {status:'na',label:'Not applicable'};
+  if(a.terminated==='Yes')return {status:'done',label:'Terminated'};
+  if(a.docType==='SB'&&a.sbDecision==='Not embody')return {status:'na',label:'Not embodied'};
+  if(a.docType==='SB'&&a.sbDecision==='Pending evaluation'&&!a.lastDone&&!num(a.firstFH)&&!num(a.firstFC)&&!a.firstDate)return {status:'soon',label:'Evaluate'};
+  if(a.compliance==='One-time'&&a.lastDone)return {status:'done',label:'Complied'};
+  const ac=acById(a.acId);
+  const tg=(a.lastDone&&a.compliance==='Recurring')?intervalTargets(a.lastDone,a):{fh:a.firstFH,fc:a.firstFC,date:a.firstDate};
+  return dueFromTargets(ac,tg);
+}
+function taskCalc(t){
+  const ac=acById(t.acId);
+  const tg=t.lastDone?intervalTargets(t.lastDone,t):{fh:t.firstFH,fc:t.firstFC,date:t.firstDate};
+  return dueFromTargets(ac,tg);
+}
+function compCalc(c){
+  const ac=acById(c.acId),t=acTotals(ac),out={used:{},pct:0};
+  const tg={};
+  if(num(c.limitFH)&&num(c.tsnInstall)&&num(c.acFHInstall)){out.used.fh=+c.tsnInstall+(t.fh-c.acFHInstall);tg.fh=+c.acFHInstall-c.tsnInstall + +c.limitFH;out.pct=Math.max(out.pct,out.used.fh/c.limitFH)}
+  if(num(c.limitFC)&&num(c.csnInstall)&&num(c.acFCInstall)){out.used.fc=+c.csnInstall+(t.fc-c.acFCInstall);tg.fc=+c.acFCInstall-c.csnInstall + +c.limitFC;out.pct=Math.max(out.pct,out.used.fc/c.limitFC)}
+  if(num(c.limitMonths)&&c.mfgDate){out.used.months=daysBetween(c.mfgDate,todayISO())/30.4375;tg.date=addMonths(c.mfgDate,+c.limitMonths);out.pct=Math.max(out.pct,out.used.months/c.limitMonths)}
+  const d=dueFromTargets(ac,tg);
+  if(d.status==='ok'&&out.pct*100>=db.settings.compPct)d.status='soon';
+  return Object.assign(d,out);
+}
+function defectInterval(d){return d.cat==='A'?+d.catADays:d.cat==='NM'?+d.limitDays:CAT_DAYS[d.cat]}
+function defectCalc(d){
+  if(d.status==='Closed')return {status:'closed',label:'Closed'};
+  const n=defectInterval(d);
+  if(!num(n)||!d.raisedDate)return {status:'soon',label:'No interval set',expiry:null,daysLeft:null,n};
+  let expiry=addDays(d.raisedDate,n);           // calendar days, excluding the day of discovery
+  const extended=!!(d.extApproval&&['B','C','D'].includes(d.cat));
+  if(extended)expiry=addDays(expiry,n);         // one-time extension of the same duration
+  const left=daysBetween(todayISO(),expiry);
+  const status=left<0?'overdue':left<=Math.max(2,Math.ceil(n*0.3))?'soon':'ok';
+  return {status,expiry,daysLeft:left,n,extended};
+}
+function isRepetitive(d){
+  const k=ataKey(d);if(!k)return false;
+  const from=addDays(d.raisedDate,-db.settings.repWindow);
+  return db.defects.filter(x=>x.acId===d.acId&&ataKey(x)===k&&x.raisedDate>=from&&x.raisedDate<=d.raisedDate).length>=db.settings.repCount;
+}
+function systemOf(d){const ch=String(d.ata||'').replace(/\D/g,'').slice(0,2);return SYSTEMS.find(s=>s.atas.includes(ch))||SYSTEMS[SYSTEMS.length-1]}
+function related(a,b){return a===b||RELATED.some(([x,y])=>(x===a&&y===b)||(x===b&&y===a))}
+function riskScore(acId){
+  const open=db.defects.filter(d=>d.acId===acId&&d.status!=='Closed');
+  const items=open.map(d=>{
+    const c=defectCalc(d),sys=systemOf(d);
+    const Cw=CAT_W[d.cat]||4,Sw=sys.w;
+    const frac=(num(c.daysLeft)&&c.n)?Math.min(1,Math.max(0,c.daysLeft/c.n)):0;
+    const Tf=1+(1-frac);
+    const Im=open.some(o=>o!==d&&related(systemOf(o).name,sys.name))?1.2:1.0;
+    return {d,sys,Cw,Sw,Tf,Im,contrib:Cw*Sw*Tf*Im};
+  }).sort((a,b)=>b.contrib-a.contrib);
+  const score=sum(items,i=>i.contrib);
+  const band=score>=45?['CRITICAL','#8B0000','badge-dark']:score>=25?['HIGH RISK','#E84545','badge-red']:score>=10?['MEDIUM RISK','#F5A623','badge-amber']:['LOW RISK','#1DB368','badge-green'];
+  return {score,items,label:band[0],color:band[1],cls:band[2]};
+}
+function arcCalc(acId){
+  const arcs=db.arcs.filter(a=>a.acId===acId).sort((a,b)=>b.expiryDate.localeCompare(a.expiryDate));
+  const arc=arcs[0];if(!arc)return {status:'overdue',label:'No ARC',arc:null};
+  const left=daysBetween(todayISO(),arc.expiryDate);
+  return {arc,left,status:left<0?'overdue':left<=db.settings.arcSoon?'soon':'ok',label:left<0?'Expired':left<=db.settings.arcSoon?'Renewal due':'Valid'};
+}
+// all trackable items for an aircraft, normalised
+function allDue(acId){
+  const out=[];
+  db.ads.filter(a=>a.acId===acId).forEach(a=>{const c=adCalc(a);if(['overdue','soon','ok'].includes(c.status))out.push({kind:a.docType,ref:a.ref,title:a.subject,ata:a.ata,c,acId,page:'ad'})});
+  db.tasks.filter(t=>t.acId===acId).forEach(t=>out.push({kind:'Task',ref:t.ref,title:t.desc,ata:t.ata,c:taskCalc(t),acId,page:'mp'}));
+  db.components.filter(c=>c.acId===acId&&!c.removedDate).forEach(c=>out.push({kind:'LLP',ref:c.pn+' S/N '+c.sn,title:c.name,ata:c.ata,c:compCalc(c),acId,page:'comp'}));
+  db.defects.filter(d=>d.acId===acId&&d.status!=='Closed').forEach(d=>{const c=defectCalc(d);out.push({kind:d.cat==='NM'?'Defect':'MEL '+d.cat,ref:d.ref,title:d.desc,ata:d.ata,c:{...c,daysLeft:c.daysLeft,forecast:c.expiry},acId,page:'mel'})});
+  const a=arcCalc(acId);out.push({kind:'ARC',ref:a.arc?.ref||'—',title:'Airworthiness Review Certificate',ata:'',c:{status:a.status,daysLeft:a.arc?a.left:-1,forecast:a.arc?.expiryDate},acId,page:'arc'});
+  return out;
+}
+function acHealth(acId){
+  const items=allDue(acId);
+  const overdue=items.filter(i=>i.c.status==='overdue').length,soon=items.filter(i=>i.c.status==='soon').length;
+  return {items,overdue,soon,level:overdue?'crit':soon?'warn':'good'};
+}
+
+/* ---------- display helpers ---------- */
+const STATUS={overdue:['Overdue','red'],soon:['Due soon','amber'],ok:['OK','green'],done:['Complied','green'],na:['N/A','grey'],closed:['Closed','grey']};
+function badge(status,label){const m=STATUS[status]||[status,'grey'];return `<span class="badge badge-${m[1]}">${esc(label||m[0])}</span>`}
+function remText(p){
+  const u=p.u==='days'?'d':p.u;
+  return p.rem<0?`<span class="text-red fw600">${fmt(-p.rem)} ${u} over</span>`:`${fmt(p.rem)} ${u}`;
+}
+function dueCell(c){
+  if(!c.parts||!c.parts.length)return '<span class="text-muted">—</span>';
+  return c.parts.map(p=>`<div>${p.u==='days'?fmtDate(p.at):fmt(p.at)+' '+p.u}</div>`).join('');
+}
+function remCell(c){
+  if(!c.parts||!c.parts.length)return '<span class="text-muted">—</span>';
+  return c.parts.map(p=>`<div${c.govern===p&&c.parts.length>1?' class="fw600"':''}>${remText(p)}</div>`).join('');
+}
+function whenText(c){
+  if(c.status==='overdue')return 'OVERDUE';
+  if(!num(c.daysLeft)||!isFinite(c.daysLeft))return '—';
+  return Math.floor(c.daysLeft)<=0?'Today':`~${Math.floor(c.daysLeft)}d`;
+}
+const statusColor=s=>s==='overdue'?'var(--red)':s==='soon'?'var(--amber)':'var(--green)';
+function lastDoneCell(l){return l?`<div class="mono-cell">${fmtDate(l.date)}</div><div class="sub mono">${fmt(l.fh)} FH · ${fmt(l.fc)} FC</div>`:'<span class="text-muted">Not recorded</span>'}
+function table(headers,rows,empty){
+  if(!rows.length)return `<div class="empty-state">${empty||'No records'}</div>`;
+  return `<div class="table-wrap"><table><thead><tr>${headers.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`;
+}
+function scopeLabel(){return state.ac?acReg(state.ac):'all aircraft'}
+
+/* ---------- navigation ---------- */
+const TITLES={dashboard:'Fleet Dashboard',util:'Utilisation Log',ad:'AD / SB Tracker',comp:'Component Life Limits',mp:'Maintenance Programme',mel:'Deferred Defects / MEL',arc:'ARC Manager',records:'Technical Records',fleet:'Fleet Register',import:'Import from Excel',reports:'Reports',settings:'Settings & Backup'};
+function nav(page){
+  state.page=page;
+  document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id==='page-'+page));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.toggle('active',n.dataset.page===page));
+  $('#pageTitle').textContent=TITLES[page]||page;
+  render();
+  $('.content').scrollTop=0;
+}
+function setAc(id){
+  state.ac=id||null;
+  const ac=id&&acById(id);
+  $('#selReg').textContent=ac?ac.reg:'All Fleet';
+  $('#selType').textContent=ac?ac.type:'';
+  $('#acMenu').classList.remove('open');
+  render();
+}
+function renderAcMenu(){
+  $('#acMenu').innerHTML=`<div class="ac-option" onclick="setAc(null)"><div class="reg">All Fleet</div><div class="typ">Fleet-wide view</div></div>`+
+    db.aircraft.map(a=>`<div class="ac-option" onclick="setAc('${a.id}')"><div class="reg">${esc(a.reg)}</div><div class="typ">${esc(a.type)}</div></div>`).join('');
+  if(state.ac&&!acById(state.ac))setAc(null);
+}
+
+/* ---------- render ---------- */
+function render(){
+  renderAcMenu();
+  const s=db.settings;
+  $('#userName').textContent=s.user;$('#userRole').textContent=s.role;
+  $('#userInitials').textContent=(s.user.replace(/[^A-Za-z ]/g,'').split(' ').filter(Boolean).map(w=>w[0]).join('').slice(0,2)||'--').toUpperCase();
+  renderBadges();
+  const fn={dashboard:renderDashboard,util:renderUtil,ad:renderAD,comp:renderComp,mp:renderMP,mel:renderMEL,arc:renderARC,records:renderRecords,fleet:renderFleet,import:renderImport,reports:renderReports,settings:renderSettings}[state.page];
+  if(fn)fn();
+}
+function setBadge(id,n,amber){const el=$('#b-'+id);el.textContent=n||'';el.classList.toggle('amber',!!amber)}
+function renderBadges(){
+  const cnt=(arr)=>({o:arr.filter(s=>s==='overdue').length,s:arr.filter(s=>s==='soon').length});
+  const ad=cnt(db.ads.map(a=>adCalc(a).status));setBadge('ad',ad.o+ad.s,!ad.o);
+  const cp=cnt(db.components.filter(c=>!c.removedDate).map(c=>compCalc(c).status));setBadge('comp',cp.o+cp.s,!cp.o);
+  const mp=cnt(db.tasks.map(t=>taskCalc(t).status));setBadge('mp',mp.o+mp.s,!mp.o);
+  const open=db.defects.filter(d=>d.status!=='Closed');const mo=open.filter(d=>defectCalc(d).status==='overdue').length;setBadge('mel',open.length,!mo);
+  const ar=cnt(db.aircraft.map(a=>arcCalc(a.id).status));setBadge('arc',ar.o+ar.s,!ar.o);
+}
+
+/* DASHBOARD */
+function renderDashboard(){
+  const acs=state.ac?[acById(state.ac)]:db.aircraft;
+  const health=acs.map(a=>({a,h:acHealth(a.id)}));
+  const items=health.flatMap(x=>x.h.items.map(i=>({...i,ac:x.a})));
+  const ads=items.filter(i=>i.kind==='AD'||i.kind==='SB');
+  const adO=ads.filter(i=>i.c.status==='overdue').length,adS=ads.filter(i=>i.c.status==='soon').length;
+  const openDef=vis(db.defects).filter(d=>d.status!=='Closed');
+  const catCount=['A','B','C','D','NM'].map(c=>[c,openDef.filter(d=>d.cat===c).length]).filter(x=>x[1]).map(([c,n])=>`${n} ${c==='NM'?'non-MEL':'Cat '+c}`).join(' · ')||'None open';
+  const comps=items.filter(i=>i.kind==='LLP');const compNear=comps.filter(i=>i.c.status!=='ok').length;
+  const critAc=health.filter(x=>x.h.level==='crit').length;
+  const upcoming=items.filter(i=>i.c.status==='overdue'||i.c.status==='soon').sort((a,b)=>(a.c.daysLeft??-1e9)-(b.c.daysLeft??-1e9));
+  const groups=[['AD / SB',ads],['Component limits',comps],['Maintenance tasks',items.filter(i=>i.kind==='Task')],['Deferred defects',items.filter(i=>i.page==='mel')],['ARC validity',items.filter(i=>i.kind==='ARC')]];
+  $('#page-dashboard').innerHTML=`
+  <div class="section-header">
+    <div><div class="section-title">Fleet Continuing Airworthiness Overview</div><div class="section-sub">Calculated from the utilisation log and records · ${esc(scopeLabel())}</div></div>
+    <span class="text-muted mono">As at ${fmtDate(todayISO())}</span>
+  </div>
+  ${critAc?`<div class="callout callout-red mb-16"><b>${critAc} aircraft with overdue items.</b> An overdue AD, life limit, maintenance task, expired deferral or ARC can affect airworthiness. Review before further flight.</div>`:''}
+  <div class="stat-grid">
+    <div class="stat-card"><div class="stat-label">Aircraft</div><div class="stat-value">${acs.length}</div><div class="stat-sub"><span class="stat-dot" style="background:${critAc?'var(--red)':'var(--green)'}"></span>${critAc?critAc+' with overdue items':'No overdue items'}</div></div>
+    <div class="stat-card"><div class="stat-label">AD / SB Attention</div><div class="stat-value ${adO?'text-red':adS?'text-amber':''}">${adO+adS}</div><div class="stat-sub"><span class="stat-dot" style="background:${adO?'var(--red)':'var(--amber)'}"></span>${adO} overdue · ${adS} due ≤${db.settings.soonDays}d</div></div>
+    <div class="stat-card"><div class="stat-label">Open Deferred Defects</div><div class="stat-value ${openDef.length?'text-amber':''}">${openDef.length}</div><div class="stat-sub"><span class="stat-dot" style="background:var(--amber)"></span>${catCount}</div></div>
+    <div class="stat-card"><div class="stat-label">Components Near Limit</div><div class="stat-value ${compNear?'text-amber':''}">${compNear}</div><div class="stat-sub"><span class="stat-dot" style="background:var(--amber)"></span>≥${db.settings.compPct}% used or due ≤${db.settings.soonDays}d</div></div>
+  </div>
+  <div class="fleet-grid">${health.map(({a,h})=>{const t=acTotals(a),arc=arcCalc(a.id),openD=db.defects.filter(d=>d.acId===a.id&&d.status!=='Closed').length;
+    return `<div class="fleet-card" onclick="setAc('${a.id}')">
+      <div class="fleet-card-header"><div><div class="fleet-reg">${esc(a.reg)}</div><div class="fleet-type">${esc(a.type)} · MSN ${esc(a.msn)}</div></div>
+      <div class="health-pill health-${h.level}">${h.level==='crit'?'✕ OVERDUE':h.level==='warn'?'⚠ ATTENTION':'✓ GOOD'}</div></div>
+      <div class="fleet-card-body"><div><span class="fstat-label">Total Hours</span><span class="fstat-val">${fmt(t.fh)} FH</span></div><div><span class="fstat-label">Total Cycles</span><span class="fstat-val">${fmt(t.fc)} FC</span></div><div><span class="fstat-label">ARC Expiry</span><span class="fstat-val">${arc.arc?fmtDate(arc.arc.expiryDate).slice(3):'—'}</span></div></div>
+      <div class="fleet-card-footer">
+        <span class="mini-badge badge-${h.overdue?'red':'green'}">${h.overdue} overdue</span>
+        <span class="mini-badge badge-${h.soon?'amber':'green'}">${h.soon} due soon</span>
+        <span class="mini-badge badge-${openD?'amber':'green'}">${openD} defects open</span>
+        <span class="mini-badge badge-${arc.status==='ok'?'green':arc.status==='soon'?'amber':'red'}">ARC ${arc.arc?arc.left+'d':'missing'}</span>
+      </div></div>`}).join('')||'<div class="empty-state">No aircraft registered. Add one in the Fleet Register.</div>'}</div>
+  <div class="row">
+    <div class="col" style="max-width:520px"><div class="card">
+      <div class="card-header"><span class="card-title">Attention list — overdue and due within ${db.settings.soonDays} days</span><span class="badge badge-grey">${upcoming.length}</span></div>
+      <div>${upcoming.slice(0,12).map(i=>`<div class="due-item" style="cursor:pointer" onclick="nav('${i.page}')"><div class="due-dot" style="background:${statusColor(i.c.status)}"></div>
+        <div class="due-info"><div class="due-title">${esc(i.kind)} ${esc(i.ref)} — ${esc(i.title)}</div><div class="due-meta">${esc(i.ac.reg)}${i.ata?' · ATA '+esc(i.ata):''}${i.c.govern?' · governed by '+i.c.govern.u:''}</div></div>
+        <div class="due-when" style="color:${statusColor(i.c.status)}">${whenText(i.c)}</div></div>`).join('')||'<div class="empty-state">Nothing due in the window.</div>'}
+      ${upcoming.length>12?`<div class="due-item text-muted">+ ${upcoming.length-12} more — see Reports › Due list</div>`:''}</div>
+    </div></div>
+    <div class="col"><div class="card">
+      <div class="card-header"><span class="card-title">Compliance summary</span><span class="text-muted">items not overdue / total tracked</span></div>
+      <div class="card-body"><div style="display:flex;flex-direction:column;gap:14px">
+      ${groups.map(([name,arr])=>{const ok=arr.filter(i=>i.c.status!=='overdue').length,tot=arr.length,p=tot?ok/tot*100:100;const cls=p===100?(arr.some(i=>i.c.status==='soon')?'prog-amber':'prog-green'):'prog-red';
+        return `<div><div style="display:flex;justify-content:space-between;margin-bottom:5px"><span style="font-size:12.5px;font-weight:500">${name}</span><span class="mono" style="font-size:12px">${ok} / ${tot}</span></div><div class="prog-wrap" style="height:8px"><div class="prog-bar ${cls}" style="width:${p}%"></div></div></div>`}).join('')}
+      </div></div></div>
+      <div class="card mt-20"><div class="card-header"><span class="card-title">Utilisation (used for forecasts)</span><button class="btn btn-outline btn-xs" onclick="nav('util')">Log flights</button></div>
+      ${table(['Aircraft','Avg FH/day','Avg FC/day','Basis','Last entry'],acs.map(a=>{const r=acRates(a);const last=db.util.filter(u=>u.acId===a.id).sort((x,y)=>y.date.localeCompare(x.date))[0];const stale=!last||daysBetween(last.date,todayISO())>7;
+        return `<tr><td class="mono-cell fw600">${esc(a.reg)}</td><td class="mono-cell">${fmt1(r.fh)}</td><td class="mono-cell">${fmt1(r.fc)}</td><td class="text-muted">${r.src}</td><td class="mono-cell ${stale?'text-amber':''}">${last?fmtDate(last.date):'none'}${stale?' ⚠':''}</td></tr>`}))}
+      </div>
+    </div>
+  </div>`;
+}
+
+/* UTILISATION */
+function renderUtil(){
+  const logs=vis(db.util).slice().sort((a,b)=>b.date.localeCompare(a.date)||b.id.localeCompare(a.id));
+  const defAc=state.ac||db.aircraft[0]?.id;
+  $('#page-util').innerHTML=`
+  <div class="section-header"><div><div class="section-title">Utilisation Log</div><div class="section-sub">Daily flight hours and cycles from the tech log. Every total, remaining figure and forecast is calculated from this log.</div></div></div>
+  <div class="card mb-16"><div class="card-header"><span class="card-title">Add tech log entry</span></div><div class="card-body">
+    <div class="inline-form">
+      <div class="form-group"><label class="form-label">Aircraft</label><select class="form-select" id="u_ac">${db.aircraft.map(a=>`<option value="${a.id}"${a.id===defAc?' selected':''}>${esc(a.reg)}</option>`).join('')}</select></div>
+      <div class="form-group"><label class="form-label">Date</label><input class="form-input" type="date" id="u_date" value="${todayISO()}"></div>
+      <div class="form-group"><label class="form-label">Flight hours</label><input class="form-input form-mono" type="number" step="0.1" min="0" id="u_fh" placeholder="e.g. 6.4"></div>
+      <div class="form-group"><label class="form-label">Cycles / landings</label><input class="form-input form-mono" type="number" step="1" min="0" id="u_fc" placeholder="e.g. 4"></div>
+      <div class="form-group" style="flex:1"><label class="form-label">Tech log page ref</label><input class="form-input form-mono" id="u_ref" placeholder="e.g. TL-0457"></div>
+      <button class="btn btn-primary" onclick="addUtil()">Add entry</button>
+    </div>
+  </div></div>
+  <div class="card"><div class="card-header"><span class="card-title">Entries — ${esc(scopeLabel())}</span><div style="display:flex;gap:8px"><span class="badge badge-grey">${logs.length} entries</span><button class="btn btn-outline btn-xs" onclick="exportUtil()">CSV</button></div></div>
+  ${table(['Date','Aircraft','FH','FC','Tech log ref','Entered by',''],logs.slice(0,200).map(u=>`<tr><td class="mono-cell">${fmtDate(u.date)}</td><td class="mono-cell fw600">${esc(acReg(u.acId))}</td><td class="mono-cell">${fmt1(u.fh)}</td><td class="mono-cell">${fmt(u.fc)}</td><td class="mono-cell">${esc(u.ref||'')}</td><td class="text-muted">${esc(u.by||'demo')}</td><td class="actions"><button class="btn-link danger" onclick="delUtil('${u.id}')">Delete</button></td></tr>`),'No utilisation entries yet.')}
+  ${logs.length>200?`<div class="empty-state">Showing latest 200 of ${logs.length}. Use CSV export for the full log.</div>`:''}
+  </div>`;
+}
+function addUtil(){
+  const acId=$('#u_ac').value,date=$('#u_date').value,fh=parseFloat($('#u_fh').value),fc=parseInt($('#u_fc').value,10),ref=$('#u_ref').value.trim();
+  const ac=acById(acId);
+  if(!ac)return showToast('Register an aircraft first','red');
+  if(!date)return showToast('Date is required','red');
+  if(date>todayISO())return showToast('Date cannot be in the future','red');
+  if(date<ac.baseDate)return showToast(`Date is before the opening totals date (${fmtDate(ac.baseDate)}) and would not count`,'red');
+  if(isNaN(fh)||fh<0||fh>24)return showToast('Flight hours must be between 0 and 24','red');
+  if(isNaN(fc)||fc<0||fc>40)return showToast('Cycles must be a whole number between 0 and 40','red');
+  db.util.push({id:uid(),acId,date,fh,fc,ref,by:db.settings.user});
+  audit('Add','Utilisation',`${ac.reg} ${date}: ${fh} FH / ${fc} FC (${ref||'no ref'})`);
+  save();render();showToast(`Logged ${fh} FH / ${fc} FC for ${ac.reg}`,'green');
+}
+function delUtil(id){
+  const u=db.util.find(x=>x.id===id);if(!u||!confirm(`Delete utilisation entry ${acReg(u.acId)} ${u.date} (${u.fh} FH / ${u.fc} FC)? Totals and forecasts will change.`))return;
+  db.util=db.util.filter(x=>x.id!==id);audit('Delete','Utilisation',`${acReg(u.acId)} ${u.date}: ${u.fh} FH / ${u.fc} FC`);save();render();
+}
+function exportUtil(){downloadCSV('utilisation',['Date','Aircraft','FH','FC','TechLogRef','EnteredBy'],vis(db.util).slice().sort((a,b)=>a.date.localeCompare(b.date)).map(u=>[u.date,acReg(u.acId),u.fh,u.fc,u.ref,u.by]))}
+
+/* AD / SB */
+function renderAD(){
+  const rows=vis(db.ads).map(a=>({a,c:adCalc(a)}));
+  const rank={overdue:0,soon:1,ok:2,done:3,na:4};
+  rows.sort((x,y)=>rank[x.c.status]-rank[y.c.status]||(x.c.daysLeft??1e9)-(y.c.daysLeft??1e9));
+  const n=s=>rows.filter(r=>r.c.status===s).length;
+  $('#page-ad').innerHTML=`
+  <div class="section-header"><div><div class="section-title">Airworthiness Directives &amp; Service Bulletins</div><div class="section-sub">Applicability, compliance method and next due point per aircraft, whichever limit comes first</div></div>
+  <button class="btn btn-primary btn-sm" onclick="editAD()">+ Log AD / SB</button></div>
+  <div class="card"><div class="card-header"><span class="card-title">AD / SB register — ${esc(scopeLabel())}</span>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">${badge('overdue',n('overdue')+' overdue')}${badge('soon',n('soon')+' due soon')}${badge('ok',n('ok')+' open, in limits')}${badge('done',n('done')+' complied')}${badge('na',n('na')+' N/A')}<button class="btn btn-outline btn-xs" onclick="exportAD()">CSV</button></div></div>
+  ${table(['Reference','Subject','Aircraft','ATA','Type','Last complied','Next due','Remaining','Status',''],rows.map(({a,c})=>`<tr>
+    <td class="mono-cell fw600">${esc(a.ref)}<div class="sub">${esc(a.docType)} · ${esc(a.authority)}</div></td>
+    <td class="desc">${esc(a.subject)}${a.applicable==='Not applicable'?`<div class="sub">N/A: ${esc(a.naReason||'no reason given')}</div>`:''}${a.moc?`<div class="sub">MoC: ${esc(a.moc)}</div>`:''}${a.docType==='SB'&&a.sbDecision?`<div class="sub">Decision: ${esc(a.sbDecision)}</div>`:''}</td>
+    <td class="mono-cell">${esc(acReg(a.acId))}</td><td class="mono-cell">${esc(a.ata)}</td>
+    <td>${a.applicable==='Not applicable'?'<span class="badge badge-grey">—</span>':a.compliance==='Recurring'?`<span class="badge badge-amber">Recurring</span><div class="sub mono">${[num(a.intFH)?fmt(a.intFH)+' FH':'',num(a.intFC)?fmt(a.intFC)+' FC':'',num(a.intMonths)?a.intMonths+' mo':'',num(a.intDays)?a.intDays+' d':''].filter(Boolean).join(' / ')}</div>`:'<span class="badge badge-grey">One-time</span>'}</td>
+    <td>${lastDoneCell(a.lastDone)}</td><td class="mono-cell">${dueCell(c)}</td><td class="mono-cell">${remCell(c)}</td>
+    <td>${badge(c.status,c.label)}</td>
+    <td class="actions">${['overdue','soon','ok'].includes(c.status)?`<button class="btn btn-primary btn-xs" onclick="signOff('ad','${a.id}')">Record compliance</button> `:''}<button class="btn-link" onclick="editAD('${a.id}')">Edit</button><button class="btn-link danger" onclick="delItem('ads','${a.id}')">Delete</button></td>
+  </tr>`),'No ADs or SBs logged.')}
+  </div>
+  <div class="callout callout-blue mt-12">Optional (non-mandatory) SBs and modifications should be assessed through your organisation's safety risk process before you decide to embody them. Record that decision on the SB.</div>`;
+}
+function adFields(){return [
+  {k:'docType',label:'Document type',type:'select',options:['AD','SB']},
+  {k:'ref',label:'Reference',req:1,mono:1,ph:'e.g. AD 2025-14-22'},
+  {k:'authority',label:'Issuing authority / OEM',type:'select',options:['CAAM','EASA','FAA','TCCA','ANAC','CASA','OEM']},
+  {k:'acId',label:'Aircraft',type:'select',options:acOpts()},
+  {k:'subject',label:'Subject',req:1,full:1},
+  {k:'ata',label:'ATA chapter',mono:1,ph:'e.g. 72'},
+  {k:'applicable',label:'Applicability',type:'select',options:['Applicable','Not applicable'],hint:'Check serial number and modification status, not just the aircraft type'},
+  {k:'naReason',label:'Reason not applicable',full:1,show:v=>v.applicable==='Not applicable',req:1,ph:'e.g. MSN outside effectivity range; SB xx already embodied'},
+  {k:'sbDecision',label:'SB evaluation decision',type:'select',options:['Pending evaluation','Embody','Not embody'],show:v=>v.docType==='SB'&&v.applicable==='Applicable'},
+  {k:'compliance',label:'Compliance type',type:'select',options:['One-time','Recurring'],show:v=>v.applicable==='Applicable'},
+  {sec:'Initial compliance — whichever comes first',show:v=>v.applicable==='Applicable'},
+  {k:'firstDate',label:'Due by date',type:'date',show:v=>v.applicable==='Applicable'},
+  {k:'firstFH',label:'Due at aircraft FH',type:'number',mono:1,show:v=>v.applicable==='Applicable'},
+  {k:'firstFC',label:'Due at aircraft FC',type:'number',mono:1,show:v=>v.applicable==='Applicable'},
+  {sec:'Repeat interval — whichever comes first',show:v=>v.applicable==='Applicable'&&v.compliance==='Recurring'},
+  {k:'intFH',label:'Interval FH',type:'number',mono:1,show:v=>v.applicable==='Applicable'&&v.compliance==='Recurring'},
+  {k:'intFC',label:'Interval FC',type:'number',mono:1,show:v=>v.applicable==='Applicable'&&v.compliance==='Recurring'},
+  {k:'intDays',label:'Interval calendar days',type:'number',mono:1,show:v=>v.applicable==='Applicable'&&v.compliance==='Recurring'},
+  {k:'intMonths',label:'Interval months',type:'number',mono:1,show:v=>v.applicable==='Applicable'&&v.compliance==='Recurring',hint:'Calendar months; days and months add together'},
+  {k:'moc',label:'Method of compliance / AMOC reference',full:1,show:v=>v.applicable==='Applicable'},
+  {k:'terminated',label:'Terminating action embodied?',type:'select',options:['No','Yes'],show:v=>v.applicable==='Applicable'&&v.compliance==='Recurring'},
+]}
+function editAD(id){
+  const a=id?db.ads.find(x=>x.id===id):{docType:'AD',authority:'EASA',acId:state.ac||db.aircraft[0]?.id,applicable:'Applicable',compliance:'One-time',terminated:'No',sbDecision:'Pending evaluation'};
+  if(!db.aircraft.length)return showToast('Register an aircraft first','red');
+  openForm(id?'Edit AD / SB':'Log new AD / SB',adFields(),a,v=>{
+    if(v.applicable==='Applicable'&&v.compliance==='Recurring'&&!num(v.intFH)&&!num(v.intFC)&&!num(v.intDays)&&!num(v.intMonths))return 'A recurring item needs at least one repeat interval';
+    const isNew=!id;const obj=isNew?{id:uid(),lastDone:null}:a;
+    Object.assign(obj,v);if(isNew)db.ads.push(obj);
+    audit(isNew?'Add':'Edit','AD/SB',`${obj.ref} on ${acReg(obj.acId)}`);
+  });
+}
+function exportAD(){downloadCSV('ad-sb',['Reference','Type','Authority','Subject','Aircraft','ATA','Applicability','N/A reason','Compliance','LastDate','LastFH','LastFC','NextDue','Status','MoC'],vis(db.ads).map(a=>{const c=adCalc(a);return [a.ref,a.docType,a.authority,a.subject,acReg(a.acId),a.ata,a.applicable,a.naReason,a.compliance,a.lastDone?.date,a.lastDone?.fh,a.lastDone?.fc,(c.parts||[]).map(p=>p.u==='days'?p.at:p.at+' '+p.u).join(' / '),c.label||STATUS[c.status][0],a.moc]}))}
+
+/* COMPONENTS */
+function renderComp(){
+  const rows=vis(db.components).filter(c=>!c.removedDate).map(c=>({c,k:compCalc(c)})).sort((a,b)=>b.k.pct-a.k.pct);
+  const removed=vis(db.components).filter(c=>c.removedDate);
+  $('#page-comp').innerHTML=`
+  <div class="section-header"><div><div class="section-title">Life-Limited &amp; Hard-Time Components</div><div class="section-sub">Part life since new = life at installation + aircraft usage since installation. Parts transferred from other aircraft are handled.</div></div>
+  <button class="btn btn-primary btn-sm" onclick="editComp()">+ Install component</button></div>
+  <div class="card"><div class="card-header"><span class="card-title">Installed components — ${esc(scopeLabel())}</span><div style="display:flex;gap:8px"><span class="badge badge-amber">${rows.filter(r=>r.k.status!=='ok').length} near limit</span><button class="btn btn-outline btn-xs" onclick="exportComp()">CSV</button></div></div>
+  ${table(['Component','P/N · S/N','Aircraft','ATA / Pos','Limit','Used (since new)','Remaining','Usage','Forecast',''],rows.map(({c,k})=>`<tr>
+    <td class="fw600 desc">${esc(c.name)}</td><td class="mono-cell">${esc(c.pn)}<div class="sub">S/N ${esc(c.sn)}</div></td><td class="mono-cell">${esc(acReg(c.acId))}</td>
+    <td class="mono-cell">${esc(c.ata)}<div class="sub">${esc(c.position||'')}</div></td>
+    <td class="mono-cell">${[num(c.limitFH)?fmt(c.limitFH)+' FH':'',num(c.limitFC)?fmt(c.limitFC)+' FC':'',num(c.limitMonths)?(c.limitMonths%12===0?c.limitMonths/12+' yrs':c.limitMonths+' mo'):''].filter(Boolean).map(x=>`<div>${x}</div>`).join('')}</td>
+    <td class="mono-cell">${[num(k.used.fh)?fmt(k.used.fh)+' FH':'',num(k.used.fc)?fmt(k.used.fc)+' FC':'',num(k.used.months)?fmt1(k.used.months/12)+' yrs':''].filter(Boolean).map(x=>`<div>${x}</div>`).join('')}</td>
+    <td class="mono-cell">${remCell(k)}</td>
+    <td><div class="prog-wrap"><div class="prog-bar prog-${k.status==='overdue'?'red':k.status==='soon'?'amber':'green'}" style="width:${Math.min(100,k.pct*100)}%"></div></div><div class="sub mono">${fmt1(k.pct*100)}%</div></td>
+    <td class="mono-cell">${k.status==='overdue'?'<span class="text-red fw600">LIMIT EXCEEDED</span>':k.forecast?'~'+fmtDate(k.forecast).slice(3):'—'}${k.govern?`<div class="sub">by ${k.govern.u}</div>`:''}</td>
+    <td class="actions"><button class="btn-link" onclick="editComp('${c.id}')">Edit</button><button class="btn-link" onclick="removeComp('${c.id}')">Remove</button><button class="btn-link danger" onclick="delItem('components','${c.id}')">Delete</button></td></tr>`),'No components tracked.')}
+  </div>
+  <div class="callout callout-blue mt-12">Forecasts use each aircraft's average daily utilisation over the last 90 days (see Utilisation Log). A component is flagged when it reaches ${db.settings.compPct}% of its life, or when its forecast date falls within ${db.settings.soonDays} days.</div>
+  ${removed.length?`<div class="card mt-20"><div class="card-header"><span class="card-title">Removed components (history)</span></div>${table(['Component','P/N · S/N','Aircraft','Installed','Removed','Reason'],removed.map(c=>`<tr><td>${esc(c.name)}</td><td class="mono-cell">${esc(c.pn)} · ${esc(c.sn)}</td><td class="mono-cell">${esc(acReg(c.acId))}</td><td class="mono-cell">${fmtDate(c.installDate)}</td><td class="mono-cell">${fmtDate(c.removedDate)}</td><td>${esc(c.removedReason||'')}</td></tr>`))}</div>`:''}`;
+}
+function compFields(isNew){const ac=acById(state.ac||db.aircraft[0]?.id),t=acTotals(ac);return [
+  {k:'name',label:'Component name',req:1,full:1,ph:'e.g. Main L/G Shock Absorber — Left'},
+  {k:'pn',label:'Part number',req:1,mono:1},{k:'sn',label:'Serial number',req:1,mono:1},
+  {k:'acId',label:'Aircraft',type:'select',options:acOpts()},{k:'ata',label:'ATA',mono:1,ph:'e.g. 32-11'},
+  {k:'position',label:'Position',ph:'e.g. LH, Eng 1'},{k:'installDate',label:'Installation date',type:'date',req:1},
+  {sec:'Life limits — enter any that apply, whichever comes first'},
+  {k:'limitFH',label:'Limit FH',type:'number',mono:1},{k:'limitFC',label:'Limit FC',type:'number',mono:1},
+  {k:'limitMonths',label:'Calendar limit (months)',type:'number',mono:1,hint:'e.g. 72 for 6 years'},
+  {k:'mfgDate',label:'Calendar start (mfg / last overhaul date)',type:'date',show:v=>num(v.limitMonths)},
+  {sec:'At installation'},
+  {k:'acFHInstall',label:'Aircraft FH at installation',type:'number',mono:1,def:isNew?Math.round(t.fh*10)/10:'',hint:'Defaults to current aircraft totals'},
+  {k:'acFCInstall',label:'Aircraft FC at installation',type:'number',mono:1,def:isNew?t.fc:''},
+  {k:'tsnInstall',label:'Part FH since new at installation (TSN)',type:'number',mono:1,def:isNew?0:''},
+  {k:'csnInstall',label:'Part FC since new at installation (CSN)',type:'number',mono:1,def:isNew?0:''},
+]}
+function editComp(id){
+  if(!db.aircraft.length)return showToast('Register an aircraft first','red');
+  const c=id?db.components.find(x=>x.id===id):{acId:state.ac||db.aircraft[0]?.id,installDate:todayISO()};
+  openForm(id?'Edit component':'Install life-limited component',compFields(!id),c,v=>{
+    if(!num(v.limitFH)&&!num(v.limitFC)&&!num(v.limitMonths))return 'Enter at least one life limit';
+    if(num(v.limitFH)&&(!num(v.acFHInstall)||!num(v.tsnInstall)))return 'An FH limit needs aircraft FH and part TSN at installation';
+    if(num(v.limitFC)&&(!num(v.acFCInstall)||!num(v.csnInstall)))return 'An FC limit needs aircraft FC and part CSN at installation';
+    const isNew=!id,obj=isNew?{id:uid()}:c;Object.assign(obj,v);if(isNew)db.components.push(obj);
+    audit(isNew?'Install':'Edit','Component',`${obj.name} P/N ${obj.pn} S/N ${obj.sn} on ${acReg(obj.acId)}`);
+  });
+}
+function removeComp(id){
+  const c=db.components.find(x=>x.id===id),ac=acById(c.acId),t=acTotals(ac);
+  openForm(`Remove ${c.name}`,[
+    {k:'date',label:'Removal date',type:'date',req:1,def:todayISO()},
+    {k:'reason',label:'Reason',type:'select',options:['Life limit reached','Scheduled overhaul','Unscheduled — failure','Unscheduled — robbery / transfer','Other']},
+    {k:'crs',label:'CRS / work order ref',req:1,mono:1},{k:'notes',label:'Notes',full:1},
+  ],{},v=>{
+    const k=compCalc(c);
+    c.removedDate=v.date;c.removedReason=v.reason;
+    db.records.push({id:uid(),acId:c.acId,kind:'Component removal',ref:`${c.pn} S/N ${c.sn}`,desc:`${c.name} removed — ${v.reason}. Part life at removal: ${[num(k.used.fh)?fmt(k.used.fh)+' FH':'',num(k.used.fc)?fmt(k.used.fc)+' FC':''].filter(Boolean).join(' / ')||'n/a'}`,date:v.date,fh:Math.round(t.fh*10)/10,fc:t.fc,crs:v.crs,notes:v.notes,by:db.settings.user,entered:todayISO()});
+    audit('Remove','Component',`${c.name} S/N ${c.sn} from ${ac.reg}: ${v.reason}`);
+  },{saveLabel:'Remove component'});
+}
+function exportComp(){downloadCSV('components',['Component','PN','SN','Aircraft','ATA','Position','LimitFH','LimitFC','LimitMonths','UsedFH','UsedFC','UsedPct','Forecast','Status'],vis(db.components).filter(c=>!c.removedDate).map(c=>{const k=compCalc(c);return [c.name,c.pn,c.sn,acReg(c.acId),c.ata,c.position,c.limitFH,c.limitFC,c.limitMonths,num(k.used.fh)?Math.round(k.used.fh):'',num(k.used.fc)?Math.round(k.used.fc):'',(k.pct*100).toFixed(1),k.forecast,STATUS[k.status][0]]}))}
+
+/* MAINTENANCE PROGRAMME */
+function renderMP(){
+  const rows=vis(db.tasks).map(t=>({t,c:taskCalc(t)})).sort((a,b)=>(a.c.daysLeft??1e9)-(b.c.daysLeft??1e9));
+  const within=d=>rows.filter(r=>num(r.c.daysLeft)&&r.c.daysLeft<=d).length;
+  const done30=vis(db.records).filter(r=>r.kind==='Task'&&!r.void&&daysBetween(r.date,todayISO())<=30).length;
+  $('#page-mp').innerHTML=`
+  <div class="section-header"><div><div class="section-title">Maintenance Programme Tracker</div><div class="section-sub">Scheduled tasks from the approved AMP. Next due = last done + interval, whichever comes first.</div></div>
+  <button class="btn btn-primary btn-sm" onclick="editTask()">+ Add task</button></div>
+  <div class="row mb-16">
+    <div class="col"><div class="stat-card"><div class="stat-label">Overdue</div><div class="stat-value ${rows.some(r=>r.c.status==='overdue')?'text-red':''}">${rows.filter(r=>r.c.status==='overdue').length}</div><div class="stat-sub">${esc(scopeLabel())}</div></div></div>
+    <div class="col"><div class="stat-card"><div class="stat-label">Due ≤ 30 days</div><div class="stat-value text-amber">${within(30)}</div><div class="stat-sub">by forecast</div></div></div>
+    <div class="col"><div class="stat-card"><div class="stat-label">Due ≤ 90 days</div><div class="stat-value">${within(90)}</div><div class="stat-sub">by forecast</div></div></div>
+    <div class="col"><div class="stat-card"><div class="stat-label">Completed (30d)</div><div class="stat-value text-green">${done30}</div><div class="stat-sub">recorded with CRS</div></div></div>
+  </div>
+  <div class="card"><div class="card-header"><span class="card-title">Scheduled tasks — ${esc(scopeLabel())}</span><div style="display:flex;gap:8px"><button class="btn btn-outline btn-xs" onclick="workPackage()">Work package (due ≤ 30d)</button><button class="btn btn-outline btn-xs" onclick="exportTasks()">CSV</button></div></div>
+  ${table(['Task','Description','Aircraft','ATA','Interval','Last done','Next due','Remaining','Status',''],rows.map(({t,c})=>`<tr>
+    <td class="mono-cell fw600">${esc(t.ref)}<div class="sub">${esc(t.ampRev?'AMP '+t.ampRev:'')}</div></td><td class="desc">${esc(t.desc)}${t.pkg?`<div class="sub">${esc(t.pkg)}</div>`:''}</td>
+    <td class="mono-cell">${esc(acReg(t.acId))}</td><td class="mono-cell">${esc(t.ata)}</td>
+    <td class="mono-cell">${[num(t.intFH)?fmt(t.intFH)+' FH':'',num(t.intFC)?fmt(t.intFC)+' FC':'',num(t.intMonths)?t.intMonths+' mo':'',num(t.intDays)?t.intDays+' d':''].filter(Boolean).map(x=>`<div>${x}</div>`).join('')}</td>
+    <td>${lastDoneCell(t.lastDone)}</td><td class="mono-cell">${dueCell(c)}</td><td class="mono-cell">${remCell(c)}</td><td>${badge(c.status,c.label)}</td>
+    <td class="actions"><button class="btn btn-primary btn-xs" onclick="signOff('task','${t.id}')">Record done</button> <button class="btn-link" onclick="editTask('${t.id}')">Edit</button><button class="btn-link danger" onclick="delItem('tasks','${t.id}')">Delete</button></td></tr>`),'No tasks loaded. Add tasks from your approved maintenance programme.')}
+  </div>`;
+}
+function taskFields(){return [
+  {k:'ref',label:'Task reference',req:1,mono:1,ph:'e.g. 32-100-01'},{k:'acId',label:'Aircraft',type:'select',options:acOpts()},
+  {k:'desc',label:'Description',req:1,full:1},{k:'ata',label:'ATA',mono:1},{k:'pkg',label:'Check / package',ph:'e.g. A-check'},
+  {k:'ampRev',label:'AMP revision',mono:1,ph:'e.g. Rev 12'},
+  {sec:'Interval — whichever comes first'},
+  {k:'intFH',label:'Interval FH',type:'number',mono:1},{k:'intFC',label:'Interval FC',type:'number',mono:1},{k:'intDays',label:'Interval calendar days',type:'number',mono:1},{k:'intMonths',label:'Interval months',type:'number',mono:1},
+  {sec:'First due (only if never done) — whichever comes first'},
+  {k:'firstDate',label:'First due date',type:'date'},{k:'firstFH',label:'First due at aircraft FH',type:'number',mono:1},{k:'firstFC',label:'First due at aircraft FC',type:'number',mono:1},
+]}
+function editTask(id){
+  if(!db.aircraft.length)return showToast('Register an aircraft first','red');
+  const t=id?db.tasks.find(x=>x.id===id):{acId:state.ac||db.aircraft[0]?.id};
+  openForm(id?'Edit task':'Add maintenance programme task',taskFields(),t,v=>{
+    if(!num(v.intFH)&&!num(v.intFC)&&!num(v.intDays)&&!num(v.intMonths))return 'Enter at least one interval';
+    const isNew=!id,obj=isNew?{id:uid(),lastDone:null}:t;Object.assign(obj,v);if(isNew)db.tasks.push(obj);
+    audit(isNew?'Add':'Edit','Task',`${obj.ref} on ${acReg(obj.acId)}`);
+  });
+}
+function exportTasks(){downloadCSV('maintenance-programme',['Task','Description','Aircraft','ATA','Package','IntFH','IntFC','IntDays','IntMonths','LastDate','LastFH','LastFC','NextDue','Forecast','Status'],vis(db.tasks).map(t=>{const c=taskCalc(t);return [t.ref,t.desc,acReg(t.acId),t.ata,t.pkg,t.intFH,t.intFC,t.intDays,t.intMonths,t.lastDone?.date,t.lastDone?.fh,t.lastDone?.fc,(c.parts||[]).map(p=>p.u==='days'?p.at:p.at+' '+p.u).join(' / '),c.forecast,STATUS[c.status][0]]}))}
+function workPackage(){state.report={type:'due',acId:state.ac||db.aircraft[0]?.id,horizon:30};nav('reports')}
+
+/* DEFECTS / MEL */
+function renderMEL(){
+  const open=vis(db.defects).filter(d=>d.status!=='Closed').map(d=>({d,c:defectCalc(d)})).sort((a,b)=>(a.c.daysLeft??-1e9)-(b.c.daysLeft??-1e9));
+  const closed=vis(db.defects).filter(d=>d.status==='Closed').sort((a,b)=>(b.closedDate||'').localeCompare(a.closedDate||''));
+  const riskAc=state.ac||state.riskAc||db.aircraft[0]?.id;
+  const r=riskAc?riskScore(riskAc):null;
+  $('#page-mel').innerHTML=`
+  <div class="section-header"><div><div class="section-title">Deferred Defects &amp; MEL</div><div class="section-sub">Intervals: Cat A per MEL remarks · B 3 days · C 10 days · D 120 days (calendar days, excluding the day of discovery)</div></div>
+  <button class="btn btn-primary btn-sm" onclick="editDefect()">+ Raise deferred defect</button></div>
+  <div class="card mb-16"><div class="card-header"><span class="card-title">Open deferred defects — ${esc(scopeLabel())}</span><div style="display:flex;gap:8px"><span class="badge badge-grey">${open.length} open</span><button class="btn btn-outline btn-xs" onclick="exportDefects()">CSV</button></div></div>
+  ${table(['Ref','Aircraft','Defect','ATA','MEL ref','Cat','Raised','Expiry','Days left','Status',''],open.map(({d,c})=>`<tr>
+    <td class="mono-cell fw600">${esc(d.ref)}</td><td class="mono-cell">${esc(acReg(d.acId))}</td>
+    <td class="desc">${esc(d.desc)}${isRepetitive(d)?'<span class="tag tag-rep" title="Same ATA reported '+db.settings.repCount+'+ times within '+db.settings.repWindow+' days">REPETITIVE</span>':''}${d.techLog?`<div class="sub">Tech log ${esc(d.techLog)}</div>`:''}${d.procs&&d.procs!=='N/A'?`<div class="sub">(M)/(O) procedures: ${esc(d.procs)}</div>`:''}</td>
+    <td class="mono-cell">${esc(d.ata)}</td><td class="mono-cell">${esc(d.melRef||'—')}</td>
+    <td><span class="badge badge-${d.cat==='A'?'red':d.cat==='B'?'amber':'grey'}">${d.cat==='NM'?'Non-MEL':'Cat '+d.cat}</span></td>
+    <td class="mono-cell">${fmtDate(d.raisedDate)}</td>
+    <td class="mono-cell">${fmtDate(c.expiry)}${c.extended?`<div class="sub">extended · ${esc(d.extApproval)}</div>`:''}</td>
+    <td class="mono-cell fw600 ${c.status==='overdue'?'text-red':c.status==='soon'?'text-amber':''}">${num(c.daysLeft)?(c.daysLeft<0?Math.abs(c.daysLeft)+'d expired':c.daysLeft===0?'expires today':c.daysLeft+' d'):'—'}</td>
+    <td>${badge(c.status,c.status==='overdue'?'Expired':c.label)}</td>
+    <td class="actions"><button class="btn btn-primary btn-xs" onclick="signOff('defect','${d.id}')">Rectify &amp; close</button> ${['B','C','D'].includes(d.cat)&&!d.extApproval?`<button class="btn-link" onclick="extendDefect('${d.id}')">Extend</button>`:''}<button class="btn-link" onclick="editDefect('${d.id}')">Edit</button><button class="btn-link danger" onclick="delItem('defects','${d.id}')">Delete</button></td></tr>`),'No open deferred defects.')}
+  </div>
+  <div class="grid2">
+    <div class="card"><div class="card-header"><span class="card-title">MEL interaction risk score</span>
+      <select class="form-select" style="font-size:12px;padding:4px 8px;width:auto" onchange="state.riskAc=this.value;renderMEL()" ${state.ac?'disabled':''}>${db.aircraft.map(a=>`<option value="${a.id}"${a.id===riskAc?' selected':''}>${esc(a.reg)}</option>`).join('')}</select></div>
+      <div class="card-body">${r?`
+        <div class="gauge-wrap"><div class="gauge-canvas"><canvas id="melGauge" width="220" height="130"></canvas>
+          <div class="gauge-value-wrap"><div class="gauge-score">${fmt1(r.score)}</div><div class="gauge-label">Risk score</div></div></div>
+          <span class="badge ${r.cls}" style="margin-top:12px;font-size:13px;padding:5px 18px">${r.label}</span>
+          <div class="risk-legend"><div class="risk-item"><div class="risk-dot" style="background:#1DB368"></div>Low (&lt;10)</div><div class="risk-item"><div class="risk-dot" style="background:#F5A623"></div>Medium (10–25)</div><div class="risk-item"><div class="risk-dot" style="background:#E84545"></div>High (25–45)</div><div class="risk-item"><div class="risk-dot" style="background:#8B0000"></div>Critical (45+)</div></div>
+        </div>
+        <div class="mt-20">${table(['Item','Cat','System','Cw','Sw','Tf','Im','Score'],r.items.map(i=>`<tr><td class="mono-cell">${esc(i.d.ref)}</td><td class="mono-cell">${esc(i.d.cat)}</td><td>${esc(i.sys.name)}</td><td class="mono-cell">${i.Cw}</td><td class="mono-cell">${i.Sw}</td><td class="mono-cell">${i.Tf.toFixed(2)}</td><td class="mono-cell ${i.Im>1?'text-red fw600':''}">${i.Im.toFixed(1)}</td><td class="mono-cell fw600">${fmt1(i.contrib)}</td></tr>`),'No open items: score 0.')}</div>
+        ${r.items.some(i=>i.Im>1)?`<div class="callout callout-red mt-12"><b>Interaction:</b> ${r.items.filter(i=>i.Im>1).map(i=>esc(i.d.ref)+' ('+esc(i.sys.name)+')').join(', ')} affect the same or related systems. Review the combined operational effect.</div>`:''}
+      `:'<div class="empty-state">No aircraft.</div>'}</div></div>
+    <div class="card"><div class="card-header"><span class="card-title">Scoring model</span><span class="badge badge-blue">Decision support</span></div><div class="card-body">
+      <div class="code-box"><span style="color:#aaa">// MEL interaction risk model</span><br>Score = Σ ( Cw × Sw × Tf × Im )<br><br>
+      Cw = category weight [A=10, B=7, C=4, D=2, non-MEL=4]<br>Sw = system weight (by ATA chapter, see below)<br>Tf = 1 + (1 − days_left / interval)  <span style="color:#aaa">// 1.0 → 2.0</span><br>Im = 1.2 if another open item hits the same or a related system, else 1.0</div>
+      <div class="mt-12">${table(['System','ATA','Sw'],SYSTEMS.map(s=>`<tr><td>${s.name}</td><td class="mono-cell">${s.atas.join(', ')||'all others'}</td><td class="mono-cell fw600">${s.w}</td></tr>`))}</div>
+      <div class="text-muted mt-12">Related systems: ${RELATED.map(p=>p.join(' ↔ ')).join(' · ')}. This score is an engineering aid. It does not replace the MEL's own dispatch conditions.</div>
+    </div></div>
+  </div>
+  ${closed.length?`<div class="card mt-20"><div class="card-header"><span class="card-title">Closed defects (history)</span></div>${table(['Ref','Aircraft','Defect','ATA','Cat','Raised','Closed','CRS'],closed.slice(0,50).map(d=>`<tr><td class="mono-cell">${esc(d.ref)}</td><td class="mono-cell">${esc(acReg(d.acId))}</td><td>${esc(d.desc)}</td><td class="mono-cell">${esc(d.ata)}</td><td class="mono-cell">${d.cat==='NM'?'Non-MEL':esc(d.cat)}</td><td class="mono-cell">${fmtDate(d.raisedDate)}</td><td class="mono-cell">${fmtDate(d.closedDate)}</td><td class="mono-cell">${esc(d.closedCrs||'')}</td></tr>`))}</div>`:''}`;
+  if(r)drawGauge(r.color,Math.min(1,r.score/60));
+}
+function defectFields(){return [
+  {k:'acId',label:'Aircraft',type:'select',options:acOpts()},{k:'techLog',label:'Tech log page / item',mono:1},
+  {k:'desc',label:'Defect description',req:1,full:1},
+  {k:'ata',label:'ATA (chapter-section)',mono:1,req:1,ph:'e.g. 21-51',hint:'Used for repetitive-defect detection'},
+  {k:'cat',label:'Deferral category',type:'select',options:[['A','Cat A — interval per MEL remarks'],['B','Cat B — 3 days'],['C','Cat C — 10 days'],['D','Cat D — 120 days'],['NM','Non-MEL deferred defect']]},
+  {k:'melRef',label:'MEL item reference',mono:1,show:v=>v.cat!=='NM',req:1,ph:'e.g. 21-51-01'},
+  {k:'catADays',label:'Cat A interval (calendar days, per MEL)',type:'number',mono:1,show:v=>v.cat==='A',req:1},
+  {k:'limitDays',label:'Deferral limit (days, per approved data)',type:'number',mono:1,show:v=>v.cat==='NM',req:1},
+  {k:'raisedDate',label:'Date discovered / deferred',type:'date',req:1},
+  {k:'procs',label:'(M)/(O) procedures completed?',type:'select',options:['N/A','Yes','No'],show:v=>v.cat!=='NM'},
+]}
+function editDefect(id){
+  if(!db.aircraft.length)return showToast('Register an aircraft first','red');
+  const d=id?db.defects.find(x=>x.id===id):{acId:state.ac||db.aircraft[0]?.id,cat:'C',raisedDate:todayISO(),procs:'N/A'};
+  openForm(id?`Edit ${d.ref}`:'Raise deferred defect',defectFields(),d,v=>{
+    if(v.raisedDate>todayISO())return 'Date cannot be in the future';
+    const isNew=!id,obj=isNew?{id:uid(),status:'Open',ref:'DD-'+String(++db.seq.dd).padStart(4,'0')}:d;
+    Object.assign(obj,v);if(isNew)db.defects.push(obj);
+    audit(isNew?'Raise':'Edit','Defect',`${obj.ref} ${acReg(obj.acId)} ${obj.cat==='NM'?'non-MEL':'Cat '+obj.cat}: ${obj.desc}`);
+    if(isNew&&isRepetitive(obj))setTimeout(()=>showToast(`${obj.ref} is a repetitive defect (ATA ${obj.ata}). Consider troubleshooting rather than deferring again.`,'amber'),300);
+  });
+}
+function extendDefect(id){
+  const d=db.defects.find(x=>x.id===id),n=defectInterval(d);
+  openForm(`One-time extension — ${d.ref}`,[
+    {k:'extApproval',label:'Extension approval reference',req:1,mono:1,full:1,hint:`Extends the deferral by one further interval (${n} days). Only where your MEL preamble and authority procedure permit it.`},
+    {k:'extDate',label:'Approval date',type:'date',req:1,def:todayISO()},
+  ],{},v=>{Object.assign(d,v);audit('Extend','Defect',`${d.ref} extended +${n}d, approval ${v.extApproval}`)},{saveLabel:'Apply extension'});
+}
+function exportDefects(){downloadCSV('deferred-defects',['Ref','Aircraft','Description','ATA','MELRef','Cat','Raised','Expiry','DaysLeft','Extension','Status','Closed','CRS'],vis(db.defects).map(d=>{const c=defectCalc(d);return [d.ref,acReg(d.acId),d.desc,d.ata,d.melRef,d.cat,d.raisedDate,c.expiry,c.daysLeft,d.extApproval,d.status,d.closedDate,d.closedCrs]}))}
+function drawGauge(color,fill){
+  const cv=document.getElementById('melGauge');if(!cv)return;
+  const ctx=cv.getContext('2d'),cx=110,cy=118,r=88,st=Math.PI;
+  ctx.clearRect(0,0,220,130);ctx.lineCap='round';
+  ctx.beginPath();ctx.arc(cx,cy,r,st,2*Math.PI);ctx.lineWidth=14;ctx.strokeStyle='#F0F3F9';ctx.stroke();
+  const zones=[[0,10/60,'#1DB368'],[10/60,25/60,'#F5A623'],[25/60,45/60,'#E84545'],[45/60,1,'#8B0000']];
+  ctx.lineCap='butt';zones.forEach(([a,b,c])=>{ctx.beginPath();ctx.arc(cx,cy,r,st+a*Math.PI,st+b*Math.PI);ctx.strokeStyle=c;ctx.globalAlpha=.18;ctx.stroke()});
+  ctx.globalAlpha=1;ctx.lineCap='round';
+  if(fill>0){ctx.beginPath();ctx.arc(cx,cy,r,st,st+fill*Math.PI);ctx.strokeStyle=color;ctx.stroke()}
+  const ang=st+fill*Math.PI;ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx+Math.cos(ang)*(r-30),cy+Math.sin(ang)*(r-30));ctx.lineWidth=3;ctx.strokeStyle=color;ctx.stroke();
+  ctx.beginPath();ctx.arc(cx,cy,5,0,2*Math.PI);ctx.fillStyle=color;ctx.fill();
+}
+
+/* ARC */
+function renderARC(){
+  const acs=state.ac?[acById(state.ac)]:db.aircraft;
+  const focus=acs.map(a=>arcCalc(a.id)).filter(x=>x.arc).sort((a,b)=>a.left-b.left)[0];
+  $('#page-arc').innerHTML=`
+  <div class="section-header"><div><div class="section-title">Airworthiness Review Certificates</div><div class="section-sub">ARC validity, airworthiness review checklist and renewal schedule</div></div>
+  <button class="btn btn-primary btn-sm" onclick="editARC()">+ Record ARC</button></div>
+  <div class="grid3 mb-16">${acs.map(a=>{const x=arcCalc(a.id);if(!x.arc)return `<div class="arc-card" style="border-color:var(--red)"><div class="fleet-reg">${esc(a.reg)}</div><div class="mt-12">${badge('overdue','No ARC recorded')}</div></div>`;
+    const tot=daysBetween(x.arc.issueDate,x.arc.expiryDate)||365,pct=Math.max(0,Math.min(100,x.left/tot*100));
+    return `<div class="arc-card"${x.status!=='ok'?` style="border-color:${statusColor(x.status)}"`:''}>
+      <div class="fleet-reg">${esc(a.reg)}</div><div class="sub mono" style="margin-bottom:10px">ARC ${esc(x.arc.ref)}</div>${badge(x.status,x.label)}
+      <div style="border-top:1px solid var(--border);margin:12px 0"></div>
+      <div class="arc-row"><span class="arc-row-label">Issued</span><span class="arc-row-val">${fmtDate(x.arc.issueDate)}</span></div>
+      <div class="arc-row"><span class="arc-row-label">Expires</span><span class="arc-row-val">${fmtDate(x.arc.expiryDate)}</span></div>
+      <div class="arc-row"><span class="arc-row-label">Issued by</span><span class="arc-row-val">${esc(x.arc.issueType||'')}</span></div>
+      <div class="arc-row"><span class="arc-row-label">Signatory</span><span class="arc-row-val">${esc(x.arc.signatory||'—')}</span></div>
+      <div class="arc-row"><span class="arc-row-label">Validity remaining</span><span class="arc-days" style="color:${statusColor(x.status)}">${x.left}d</span></div>
+      <div class="prog-wrap" style="height:7px"><div class="prog-bar prog-${x.status==='ok'?'green':x.status==='soon'?'amber':'red'}" style="width:${pct}%"></div></div>
+      <div class="mt-12" style="display:flex;justify-content:space-between;align-items:center">${badge(x.arc.surveyStatus==='Complete'?'ok':'soon','Review: '+(x.arc.surveyStatus||'—'))}<span><button class="btn-link" onclick="state.arcFocus='${x.arc.id}';renderARC()">Checklist</button><button class="btn-link" onclick="editARC('${x.arc.id}')">Edit</button></span></div>
+    </div>`}).join('')}</div>
+  ${renderChecklist(db.arcs.find(a=>a.id===state.arcFocus)||focus?.arc)}`;
+}
+function renderChecklist(arc){
+  if(!arc)return '';
+  const cl=arc.checklist||[];const done=cl.filter(c=>c.s==='done').length;
+  return `<div class="card"><div class="card-header"><span class="card-title">Airworthiness review checklist — ${esc(acReg(arc.acId))} · ARC ${esc(arc.ref)}</span><span class="badge badge-${done===cl.length?'green':'amber'}">${done} / ${cl.length} complete</span></div>
+  <div class="card-body"><div class="text-muted" style="margin-bottom:10px">Click an item to cycle: not started → in progress → done. Typical airworthiness review scope; check it against CAAM CAGM 6802 and your CAME.</div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${cl.map((c,i)=>`<div class="check-item ${c.s==='done'?'done':c.s==='prog'?'prog':'todo'}" onclick="cycleCheck('${arc.id}',${i})"><span>${c.s==='done'?'✓':c.s==='prog'?'⏳':'○'}</span>${esc(c.t)}</div>`).join('')}</div></div></div>`;
+}
+function cycleCheck(arcId,i){
+  const arc=db.arcs.find(a=>a.id===arcId),c=arc.checklist[i];
+  c.s=c.s==='todo'?'prog':c.s==='prog'?'done':'todo';
+  arc.surveyStatus=arc.checklist.every(x=>x.s==='done')?'Complete':arc.checklist.some(x=>x.s!=='todo')?'In progress':'Pending';
+  audit('Checklist','ARC',`${acReg(arc.acId)} ARC ${arc.ref}: "${c.t}" → ${c.s}`);
+  state.arcFocus=arcId;save();render();
+}
+function editARC(id){
+  if(!db.aircraft.length)return showToast('Register an aircraft first','red');
+  const a=id?db.arcs.find(x=>x.id===id):{acId:state.ac||db.aircraft[0]?.id,issueDate:todayISO(),issueType:'Issued by CAMO',surveyStatus:'Pending'};
+  openForm(id?'Edit ARC':'Record Airworthiness Review Certificate',[
+    {k:'acId',label:'Aircraft',type:'select',options:acOpts()},{k:'ref',label:'ARC reference',req:1,mono:1},
+    {k:'issueDate',label:'Issue date',type:'date',req:1},{k:'expiryDate',label:'Expiry date',type:'date',hint:'Leave blank for issue date + 1 year'},
+    {k:'issueType',label:'Issued by',type:'select',options:['Issued by CAMO','Recommendation to CAAM','Issued by CAAM']},
+    {k:'signatory',label:'Airworthiness review signatory',hint:'Must be authorised by the authority'},
+    {k:'camo',label:'CAMO approval ref',mono:1,def:db.aircraft[0]?.camoRef||''},
+    {k:'surveyStatus',label:'Review status',type:'select',options:['Pending','In progress','Complete']},
+  ],a,v=>{
+    if(!v.expiryDate)v.expiryDate=addDays(addMonths(v.issueDate,12),-1);
+    if(v.expiryDate<=v.issueDate)return 'Expiry must be after issue date';
+    const isNew=!id,obj=isNew?{id:uid(),checklist:ARC_CHECKLIST.map(t=>({t,s:'todo'}))}:a;Object.assign(obj,v);if(isNew)db.arcs.push(obj);
+    state.arcFocus=obj.id;audit(isNew?'Add':'Edit','ARC',`${acReg(obj.acId)} ARC ${obj.ref} valid to ${obj.expiryDate}`);
+  });
+}
+
+/* SIGN-OFF / COMPLIANCE RECORDS */
+function signOff(kind,id){
+  const it=kind==='ad'?db.ads.find(x=>x.id===id):kind==='task'?db.tasks.find(x=>x.id===id):db.defects.find(x=>x.id===id);
+  const ac=acById(it.acId),t=acTotals(ac);
+  const title=kind==='ad'?`Record compliance — ${it.ref}`:kind==='task'?`Record task done — ${it.ref}`:`Rectify & close — ${it.ref}`;
+  openForm(title,[
+    {k:'date',label:'Date completed',type:'date',req:1,def:todayISO()},
+    {k:'crs',label:'CRS / certificate reference',req:1,mono:1,hint:'Certificate of release to service'},
+    {k:'fh',label:'Aircraft FH at completion',type:'number',mono:1,req:1,def:Math.round(t.fh*10)/10},
+    {k:'fc',label:'Aircraft FC at completion',type:'number',mono:1,req:1,def:t.fc},
+    {k:'wo',label:'Work order / package',mono:1},{k:'org',label:'Maintenance organisation',ph:'Part-145 / AMO name & approval'},
+    {k:'certBy',label:'Certifying staff',ph:'Name / licence no.'},
+    {k:'notes',label:'Notes',type:'textarea',full:1},
+  ],{},v=>{
+    if(v.date>todayISO())return 'Completion date cannot be in the future';
+    if(v.fh>t.fh+0.05||v.fc>t.fc)return `FH/FC cannot exceed the aircraft's current totals (${fmt1(t.fh)} FH / ${fmt(t.fc)} FC)`;
+    const late=daysBetween(v.date,todayISO())>30;
+    const rec={id:uid(),acId:it.acId,kind:kind==='ad'?it.docType:kind==='task'?'Task':'Defect',itemId:it.id,ref:it.ref,desc:kind==='defect'?'Rectified: '+it.desc:(it.subject||it.desc),date:v.date,fh:v.fh,fc:v.fc,crs:v.crs,wo:v.wo,org:v.org,certBy:v.certBy,notes:v.notes,by:db.settings.user,entered:todayISO(),late,prev:it.lastDone||null};
+    db.records.push(rec);
+    if(kind==='defect'){it.status='Closed';it.closedDate=v.date;it.closedCrs=v.crs}
+    else it.lastDone={date:v.date,fh:v.fh,fc:v.fc};
+    audit('Sign-off',rec.kind,`${it.ref} ${ac.reg} done ${v.date} at ${v.fh} FH / ${v.fc} FC, CRS ${v.crs}`);
+    if(late)setTimeout(()=>showToast('Late entry: recorded more than 30 days after completion. Flagged in Technical Records.','amber'),300);
+  },{saveLabel:kind==='defect'?'Close defect':'Record',note:'This creates a permanent technical record entry and updates the next due point. Entries can be voided with a reason but not deleted.'});
+}
+function voidRecord(id){
+  const r=db.records.find(x=>x.id===id);const reason=prompt(`Void record ${r.ref} (${r.date})?\nEnter the reason (required):`);
+  if(!reason)return;
+  r.void={reason,by:db.settings.user,date:todayISO()};
+  const pools={AD:db.ads,SB:db.ads,Task:db.tasks};
+  const it=(pools[r.kind]||[]).find(x=>x.id===r.itemId);
+  if(it&&it.lastDone&&it.lastDone.date===r.date&&it.lastDone.fh===r.fh){it.lastDone=r.prev||null}
+  if(r.kind==='Defect'){const d=db.defects.find(x=>x.id===r.itemId);if(d&&d.closedCrs===r.crs){d.status='Open';delete d.closedDate;delete d.closedCrs}}
+  audit('Void','Record',`${r.ref} ${acReg(r.acId)} ${r.date}: ${reason}`);save();render();
+}
+
+/* TECHNICAL RECORDS */
+function renderRecords(){
+  const recs=vis(db.records).slice().sort((a,b)=>b.date.localeCompare(a.date));
+  const aud=state.ac?db.audit.filter(a=>a.summary.includes(acReg(state.ac))):db.audit;
+  $('#page-records').innerHTML=`
+  <div class="section-header"><div><div class="section-title">Technical Records</div><div class="section-sub">Compliance records with CRS references, plus a complete audit trail of every change</div></div></div>
+  <div class="card mb-16"><div class="card-header"><span class="card-title">Maintenance / compliance records — ${esc(scopeLabel())}</span><div style="display:flex;gap:8px"><span class="badge badge-grey">${recs.length}</span>${recs.some(r=>r.late&&!r.void)?`<span class="badge badge-amber">${recs.filter(r=>r.late&&!r.void).length} late entries</span>`:''}<button class="btn btn-outline btn-xs" onclick="exportRecords()">CSV</button></div></div>
+  ${table(['Date','Aircraft','Type','Reference','Description','FH / FC','CRS','WO / Org','Entered',''],recs.slice(0,300).map(r=>`<tr style="${r.void?'opacity:.5':''}">
+    <td class="mono-cell">${fmtDate(r.date)}</td><td class="mono-cell fw600">${esc(acReg(r.acId))}</td><td><span class="badge badge-blue">${esc(r.kind)}</span></td>
+    <td class="mono-cell">${esc(r.ref)}</td><td class="desc">${esc(r.desc)}${r.late?'<span class="tag tag-late">LATE ENTRY</span>':''}${r.void?`<span class="tag tag-void">VOID</span><div class="sub">Voided ${fmtDate(r.void.date)} by ${esc(r.void.by)}: ${esc(r.void.reason)}</div>`:''}${r.notes?`<div class="sub">${esc(r.notes)}</div>`:''}</td>
+    <td class="mono-cell">${fmt1(r.fh)}<div class="sub">${fmt(r.fc)} FC</div></td><td class="mono-cell">${esc(r.crs)}</td>
+    <td class="mono-cell">${esc(r.wo||'')}<div class="sub">${esc(r.org||'')}</div></td><td class="text-muted">${fmtDate(r.entered)}<div class="sub">${esc(r.by||'')}</div></td>
+    <td class="actions">${r.void?'':`<button class="btn-link danger" onclick="voidRecord('${r.id}')">Void</button>`}</td></tr>`),'No compliance records yet. Use “Record compliance” or “Record done” on an item.')}
+  </div>
+  <div class="card"><div class="card-header"><span class="card-title">Audit trail</span><div style="display:flex;gap:8px"><span class="badge badge-grey">${aud.length} events</span><button class="btn btn-outline btn-xs" onclick="exportAudit()">CSV</button></div></div>
+  ${table(['Timestamp','User','Action','Entity','Details'],aud.slice(0,200).map(a=>`<tr><td class="mono-cell">${new Date(a.ts).toLocaleString('en-GB')}</td><td>${esc(a.user)}</td><td><span class="badge badge-grey">${esc(a.action)}</span></td><td>${esc(a.entity)}</td><td>${esc(a.summary)}</td></tr>`),'No events.')}
+  </div>`;
+}
+function exportRecords(){downloadCSV('technical-records',['Date','Aircraft','Type','Reference','Description','FH','FC','CRS','WorkOrder','Organisation','CertifyingStaff','EnteredOn','EnteredBy','Late','Void','VoidReason','Notes'],vis(db.records).map(r=>[r.date,acReg(r.acId),r.kind,r.ref,r.desc,r.fh,r.fc,r.crs,r.wo,r.org,r.certBy,r.entered,r.by,r.late?'Y':'',r.void?'Y':'',r.void?.reason,r.notes]))}
+function exportAudit(){downloadCSV('audit-trail',['Timestamp','User','Action','Entity','Details'],db.audit.map(a=>[a.ts,a.user,a.action,a.entity,a.summary]))}
+
+/* FLEET */
+function renderFleet(){
+  $('#page-fleet').innerHTML=`
+  <div class="section-header"><div><div class="section-title">Fleet Register</div><div class="section-sub">Aircraft profiles and opening totals. Current totals = opening totals + utilisation log.</div></div>
+  <div style="display:flex;gap:8px"><button class="btn btn-outline btn-sm" onclick="nav('import')">⬆ Import from Excel</button><button class="btn btn-primary btn-sm" onclick="editAircraft()">+ Register aircraft</button></div></div>
+  <div class="card">${table(['Registration','Type','MSN','Engines','Opening totals','Current totals','Operator','CAMO approval','Status',''],db.aircraft.map(a=>{const t=acTotals(a),h=acHealth(a.id);return `<tr>
+    <td class="mono-cell fw600">${esc(a.reg)}</td><td>${esc(a.type)}</td><td class="mono-cell">${esc(a.msn)}</td><td>${esc(a.engine)}</td>
+    <td class="mono-cell">${fmt1(a.baseFH)} FH<div class="sub">${fmt(a.baseFC)} FC · as at ${fmtDate(a.baseDate)}</div></td>
+    <td class="mono-cell fw600">${fmt1(t.fh)} FH<div class="sub">${fmt(t.fc)} FC</div></td><td>${esc(a.operator)}</td><td class="mono-cell">${esc(a.camoRef)}</td>
+    <td>${badge(h.level==='crit'?'overdue':h.level==='warn'?'soon':'ok',h.level==='crit'?'Overdue items':h.level==='warn'?'Attention':'Active')}</td>
+    <td class="actions"><button class="btn-link" onclick="editAircraft('${a.id}')">Edit</button><button class="btn-link danger" onclick="delAircraft('${a.id}')">Delete</button></td></tr>`}),'No aircraft registered yet.')}</div>`;
+}
+function editAircraft(id){
+  const a=id?acById(id):{baseDate:todayISO(),camoRef:db.aircraft[0]?.camoRef||'',operator:db.aircraft[0]?.operator||''};
+  openForm(id?`Edit ${a.reg}`:'Register aircraft',[
+    {k:'reg',label:'Registration',req:1,mono:1,ph:'e.g. 9M-DXX'},{k:'type',label:'Aircraft type',req:1,ph:'e.g. ATR 72-600'},
+    {k:'msn',label:'Manufacturer serial no. (MSN)',req:1,mono:1},{k:'engine',label:'Engine type',ph:'e.g. PW127M'},
+    {k:'operator',label:'Operator'},{k:'camoRef',label:'CAMO approval ref',mono:1},
+    {sec:'Opening totals (from the last verified records)'},
+    {k:'baseDate',label:'Totals as at (start of day)',type:'date',req:1},{k:'baseFH',label:'Airframe total FH',type:'number',mono:1,req:1},
+    {k:'baseFC',label:'Airframe total FC',type:'number',mono:1,req:1},{k:'planFH',label:'Planned FH per day',type:'number',mono:1,hint:'Used for forecasts until 14 days of utilisation are logged'},
+    {k:'planFC',label:'Planned FC per day',type:'number',mono:1},
+  ],a,v=>{
+    if(db.aircraft.some(x=>x.reg.toUpperCase()===v.reg.toUpperCase()&&x.id!==id))return 'That registration already exists';
+    v.reg=v.reg.toUpperCase();
+    const isNew=!id,obj=isNew?{id:uid()}:a;Object.assign(obj,v);if(isNew)db.aircraft.push(obj);
+    audit(isNew?'Register':'Edit','Aircraft',`${obj.reg} ${obj.type} MSN ${obj.msn}`);
+  });
+}
+function delAircraft(id){
+  const a=acById(id);const linked=['util','components','ads','tasks','defects','arcs','records'].reduce((n,k)=>n+db[k].filter(x=>x.acId===id).length,0);
+  if(!confirm(`Delete ${a.reg}${linked?` and ${linked} linked entries (utilisation, ADs, components, tasks, defects, ARCs, records)`:''}? This cannot be undone. Download a backup first if unsure.`))return;
+  ['util','components','ads','tasks','defects','arcs','records'].forEach(k=>db[k]=db[k].filter(x=>x.acId!==id));
+  db.aircraft=db.aircraft.filter(x=>x.id!==id);audit('Delete','Aircraft',`${a.reg} with ${linked} linked entries`);
+  if(state.ac===id)state.ac=null;save();setAc(state.ac);
+}
+function delItem(coll,id){
+  const it=db[coll].find(x=>x.id===id);const name=it.ref||it.name||id;
+  const hasRec=db.records.some(r=>r.itemId===id);
+  if(!confirm(`Delete ${name} (${acReg(it.acId)})?${hasRec?' Its compliance records stay in Technical Records.':''} This is logged in the audit trail.`))return;
+  db[coll]=db[coll].filter(x=>x.id!==id);audit('Delete',coll,`${name} on ${acReg(it.acId)}`);save();render();
+}
+const acOpts=()=>db.aircraft.map(a=>[a.id,a.reg]);
+
+/* REPORTS */
+function renderReports(){
+  const R=state.report=state.report||{type:'status',acId:state.ac||db.aircraft[0]?.id,horizon:90};
+  if(state.ac)R.acId=state.ac;
+  if(!acById(R.acId))R.acId=db.aircraft[0]?.id;
+  const ac=acById(R.acId);
+  $('#page-reports').innerHTML=`
+  <div class="section-header no-print"><div><div class="section-title">Reports</div><div class="section-sub">Printable reports. Use Print and choose “Save as PDF” for a PDF copy.</div></div></div>
+  <div class="card mb-16 no-print"><div class="card-body"><div class="inline-form">
+    <div class="form-group"><label class="form-label">Report</label><select class="form-select" onchange="state.report.type=this.value;renderReports()">
+      ${[['status','Aircraft status summary'],['due','Due list / work package forecast'],['ad','AD compliance status (monthly)'],['llp','Life-limited parts status']].map(([v,l])=>`<option value="${v}"${R.type===v?' selected':''}>${l}</option>`).join('')}</select></div>
+    <div class="form-group"><label class="form-label">Aircraft</label><select class="form-select" onchange="state.report.acId=this.value;renderReports()" ${state.ac?'disabled':''}>${db.aircraft.map(a=>`<option value="${a.id}"${a.id===R.acId?' selected':''}>${esc(a.reg)}</option>`).join('')}</select></div>
+    ${R.type==='due'?`<div class="form-group"><label class="form-label">Horizon (days)</label><input class="form-input form-mono" type="number" value="${R.horizon}" onchange="state.report.horizon=+this.value||30;renderReports()"></div>`:''}
+    <button class="btn btn-primary" onclick="window.print()">🖨 Print / Save as PDF</button>
+  </div></div></div>
+  ${ac?reportHtml(R,ac):'<div class="empty-state">No aircraft.</div>'}`;
+}
+function reportHtml(R,ac){
+  const t=acTotals(ac),r=acRates(ac),arc=arcCalc(ac.id);
+  const titles={status:'Aircraft Continuing Airworthiness Status',due:`Due List — next ${R.horizon} days`,ad:'Airworthiness Directive Compliance Status',llp:'Life-Limited Parts Status'};
+  const head=`<h1>${titles[R.type]}</h1><div class="text-muted">${esc(ac.operator||'')} · CAMO ${esc(ac.camoRef||'')}</div>
+  <div class="rep-meta"><div><b>Registration</b>${esc(ac.reg)}</div><div><b>Type / MSN</b>${esc(ac.type)} / ${esc(ac.msn)}</div><div><b>Airframe totals</b>${fmt1(t.fh)} FH / ${fmt(t.fc)} FC</div><div><b>As at</b>${fmtDate(todayISO())}</div>
+  <div><b>Engines</b>${esc(ac.engine||'—')}</div><div><b>Utilisation</b>${fmt1(r.fh)} FH / ${fmt1(r.fc)} FC per day</div><div><b>ARC</b>${arc.arc?esc(arc.arc.ref)+' to '+fmtDate(arc.arc.expiryDate):'None'}</div><div><b>Prepared by</b>${esc(db.settings.user)}</div></div>`;
+  const sign=`<div class="sign-row"><div>Prepared by (name / signature / date)</div><div>Reviewed by — CAMO (name / signature / date)</div></div>`;
+  let body='';
+  if(R.type==='status'){
+    const items=allDue(ac.id).filter(i=>i.c.status!=='ok').sort((a,b)=>(a.c.daysLeft??-1e9)-(b.c.daysLeft??-1e9));
+    const openD=db.defects.filter(d=>d.acId===ac.id&&d.status!=='Closed');
+    const rs=riskScore(ac.id);
+    body=`<h3 style="font-size:13px;margin:6px 0 8px">Items overdue or due within ${db.settings.soonDays} days</h3>
+    ${table(['Type','Reference','Description','ATA','Due / expiry','Remaining','Status'],items.map(i=>`<tr><td>${esc(i.kind)}</td><td class="mono-cell">${esc(i.ref)}</td><td>${esc(i.title)}</td><td class="mono-cell">${esc(i.ata)}</td><td class="mono-cell">${i.c.parts?dueCell(i.c):fmtDate(i.c.forecast)}</td><td class="mono-cell">${i.c.parts?remCell(i.c):whenText(i.c)}</td><td>${badge(i.c.status)}</td></tr>`),'Nothing overdue or due soon.')}
+    <h3 style="font-size:13px;margin:18px 0 8px">Open deferred defects (MEL interaction risk score ${fmt1(rs.score)} — ${rs.label})</h3>
+    ${table(['Ref','Defect','ATA','MEL ref','Cat','Raised','Expiry'],openD.map(d=>{const c=defectCalc(d);return `<tr><td class="mono-cell">${esc(d.ref)}</td><td class="desc">${esc(d.desc)}${isRepetitive(d)?' (repetitive)':''}</td><td class="mono-cell">${esc(d.ata)}</td><td class="mono-cell">${esc(d.melRef||'—')}</td><td>${d.cat==='NM'?'Non-MEL':'Cat '+esc(d.cat)}</td><td class="mono-cell">${fmtDate(d.raisedDate)}</td><td class="mono-cell">${fmtDate(c.expiry)}</td></tr>`}),'None.')}`;
+  }else if(R.type==='due'){
+    const items=allDue(ac.id).filter(i=>i.c.status==='overdue'||(num(i.c.daysLeft)&&i.c.daysLeft<=R.horizon)).sort((a,b)=>(a.c.daysLeft??-1e9)-(b.c.daysLeft??-1e9));
+    body=table(['☐','Type','Reference','Description','ATA','Next due','Remaining','Forecast','Status'],items.map(i=>`<tr><td>☐</td><td>${esc(i.kind)}</td><td class="mono-cell">${esc(i.ref)}</td><td>${esc(i.title)}</td><td class="mono-cell">${esc(i.ata)}</td><td class="mono-cell">${i.c.parts?dueCell(i.c):fmtDate(i.c.forecast)}</td><td class="mono-cell">${i.c.parts?remCell(i.c):whenText(i.c)}</td><td class="mono-cell">${i.c.status==='overdue'?'OVERDUE':fmtDate(i.c.forecast)}</td><td>${badge(i.c.status)}</td></tr>`),'Nothing due in this horizon.');
+  }else if(R.type==='ad'){
+    const ads=db.ads.filter(a=>a.acId===ac.id).sort((a,b)=>a.ref.localeCompare(b.ref));
+    body=`<div class="text-muted" style="margin-bottom:8px">Layout modelled on the information in CAAM's AD Monthly Compliance Status form (CAAM/AW/6801-02). Check against the current official template before you submit.</div>
+    ${table(['AD / SB no.','Subject','Applicable','Compliance','Method of compliance','Last complied (date / FH / FC)','Next due','Status'],ads.map(a=>{const c=adCalc(a);return `<tr><td class="mono-cell">${esc(a.ref)}</td><td>${esc(a.subject)}</td><td>${a.applicable==='Applicable'?'Yes':'No — '+esc(a.naReason||'')}</td><td>${a.applicable==='Applicable'?esc(a.compliance):'—'}</td><td>${esc(a.moc||'')}</td><td class="mono-cell">${a.lastDone?fmtDate(a.lastDone.date)+' / '+fmt(a.lastDone.fh)+' / '+fmt(a.lastDone.fc):'—'}</td><td class="mono-cell">${c.parts?dueCell(c):'—'}</td><td>${badge(c.status,c.label)}</td></tr>`}),'No ADs recorded.')}`;
+  }else if(R.type==='llp'){
+    const comps=db.components.filter(c=>c.acId===ac.id&&!c.removedDate);
+    body=table(['Component','P/N','S/N','Pos','Limit','Used since new','Remaining','Forecast'],comps.map(c=>{const k=compCalc(c);return `<tr><td>${esc(c.name)}</td><td class="mono-cell">${esc(c.pn)}</td><td class="mono-cell">${esc(c.sn)}</td><td>${esc(c.position||'')}</td><td class="mono-cell">${[num(c.limitFH)?fmt(c.limitFH)+' FH':'',num(c.limitFC)?fmt(c.limitFC)+' FC':'',num(c.limitMonths)?c.limitMonths+' mo':''].filter(Boolean).join('<br>')}</td><td class="mono-cell">${[num(k.used.fh)?fmt(k.used.fh)+' FH':'',num(k.used.fc)?fmt(k.used.fc)+' FC':'',num(k.used.months)?fmt1(k.used.months)+' mo':''].filter(Boolean).join('<br>')}</td><td class="mono-cell">${remCell(k)}</td><td class="mono-cell">${k.status==='overdue'?'EXCEEDED':fmtDate(k.forecast)}</td></tr>`}),'No life-limited parts recorded.');
+  }
+  return `<div class="report">${head}${body}${sign}</div>`;
+}
+
+/* SETTINGS */
+function renderSettings(){
+  const s=db.settings;const size=new Blob([localStorage.getItem(KEY)||'']).size;
+  const field=(k,l,type='number',hint='')=>`<div class="form-group"><label class="form-label">${l}</label><input class="form-input ${type==='number'?'form-mono':''}" type="${type}" value="${esc(s[k])}" onchange="setSetting('${k}',this.value,'${type}')">${hint?`<div class="form-hint">${hint}</div>`:''}</div>`;
+  $('#page-settings').innerHTML=`
+  <div class="section-header"><div><div class="section-title">Settings &amp; Backup</div><div class="section-sub">All data is stored in this browser on this computer only.</div></div></div>
+  <div class="grid2">
+    <div class="card"><div class="card-header"><span class="card-title">User</span></div><div class="card-body"><div class="form-grid">
+      ${field('user','Name','text','Written into the audit trail and records')}${field('role','Role','text')}
+    </div></div></div>
+    <div class="card"><div class="card-header"><span class="card-title">Alert thresholds</span></div><div class="card-body"><div class="form-grid">
+      ${field('soonDays','“Due soon” window (days)')}${field('soonFH','“Due soon” FH margin')}${field('soonFC','“Due soon” FC margin')}${field('arcSoon','ARC renewal warning (days)')}
+      ${field('compPct','Component near-limit (% used)')}${field('repCount','Repetitive defect: occurrences')}${field('repWindow','Repetitive defect: window (days)')}
+    </div></div></div>
+  </div>
+  <div class="card mt-20"><div class="card-header"><span class="card-title">Backup &amp; restore</span><span class="text-muted">Storage used: ${(size/1024).toFixed(1)} KB</span></div><div class="card-body">
+    <div class="callout callout-amber mb-16">Browser storage can be wiped by clearing browsing data. <b>Download a backup regularly</b> and keep it with your records. Restoring replaces all current data.</div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <button class="btn btn-primary" onclick="downloadBackup()">⬇ Download backup (.json)</button>
+      <button class="btn btn-outline" onclick="$('#restoreInput').click()">⬆ Restore from backup</button>
+      <button class="btn btn-outline" onclick="resetDemo()">Load demo data</button>
+      <button class="btn btn-danger" onclick="clearAll()">Start empty (delete all data)</button>
+    </div>
+  </div></div>
+  <div class="callout callout-blue mt-20">iCAMS is a decision-support tool. To use it as your organisation's continuing airworthiness record system, it has to be described in your CAME and accepted by CAAM. Keep the source documents (CRSs, Form 1s, AD/SB texts, the approved AMP and MEL) as the controlling references.</div>`;
+}
+function setSetting(k,v,type){
+  if(type==='number'){v=Number(v);if(isNaN(v)||v<0)return showToast('Enter a positive number','red')}
+  db.settings[k]=v;audit('Edit','Settings',`${k} = ${v}`);save();render();showToast('Saved','green');
+}
+function downloadBackup(){
+  const blob=new Blob([JSON.stringify(db,null,1)],{type:'application/json'});
+  downloadBlob(blob,`icams-backup-${todayISO()}.json`);
+  audit('Backup','System','Backup downloaded');save();
+}
+$('#restoreInput').addEventListener('change',e=>{
+  const f=e.target.files[0];if(!f)return;
+  const rd=new FileReader();rd.onload=()=>{
+    try{const d=JSON.parse(rd.result);if(!Array.isArray(d.aircraft))throw new Error('not an iCAMS backup');
+      if(!confirm(`Restore backup "${f.name}" with ${d.aircraft.length} aircraft? All current data will be replaced.`))return;
+      db=d;normalise();audit('Restore','System',`Restored from ${f.name}`);save();state.ac=null;render();showToast('Backup restored','green');
+    }catch(err){showToast('Could not read backup: '+err.message,'red')}
+  };rd.readAsText(f);e.target.value='';
+});
+function normalise(){
+  db.settings={...DEFAULT_SETTINGS,...(db.settings||{})};
+  ['aircraft','util','components','ads','tasks','defects','arcs','records','audit'].forEach(k=>{if(!Array.isArray(db[k]))db[k]=[]});
+  db.seq=db.seq||{dd:db.defects.length};
+}
+function resetDemo(){if(!confirm('Replace all current data with demo data? Download a backup first if you need the current data.'))return;db=seed();save();state.ac=null;render();showToast('Demo data loaded','green')}
+function clearAll(){
+  if(!confirm('Delete ALL data and start with an empty system? This cannot be undone.'))return;
+  const s=db.settings;db={version:1,settings:s,aircraft:[],util:[],components:[],ads:[],tasks:[],defects:[],arcs:[],records:[],audit:[],seq:{dd:0}};
+  audit('Clear','System','All data deleted; empty system started');save();state.ac=null;nav('fleet');showToast('Empty system ready. Register your first aircraft.','green');
+}
+
+/* =========================================================
+   EXCEL / CSV IMPORT — no external libraries, works offline
+   ========================================================= */
+const UNDO_KEY='icams.undo';
+const F=(k,l,o={})=>({k,l,...o});
+const REGF=F('reg','Aircraft registration',{req:1,syn:['reg','registration','acreg','aircraft','aircraftreg','tail','tailno','tailnumber'],ex:'9M-AXX'});
+const LASTF=[
+  F('lastDate','Last done date',{t:'date',syn:['lastdone','lastdonedate','lastcomplied','lastcomplieddate','datecomplied','compliancedate','donedate','lastaccomplished'],ex:'2026-03-15'}),
+  F('lastFH','Last done at aircraft FH',{t:'num',syn:['lastdonefh','lastfh','compliedfh','fhatcompliance','hrsatcompliance','hoursatcompliance','tsnatcompliance','acfhatcompliance','donefh','lastdonehours','hrsatlastdone','fhatlastdone'],ex:'17900'}),
+  F('lastFC','Last done at aircraft FC',{t:'num',syn:['lastdonefc','lastfc','compliedfc','fcatcompliance','cyclesatcompliance','cycatcompliance','csnatcompliance','acfcatcompliance','donefc','lastdonecycles','cyclesatlastdone','fcatlastdone'],ex:'11800'}),
+  F('crs','Last done CRS ref',{syn:['crs','crsref','certificate','releasecertificate','wo','workorder'],ex:'CRS-12345',fmt:'Release certificate for the last compliance (kept as a record)'}),
+];
+const INT_FIELDS=[
+  F('intFH','Interval FH',{t:'num',syn:['intervalfh','repeatfh','recurringfh','intfh','fhinterval','repeatintervalfh'],ex:'500'}),
+  F('intFC','Interval FC',{t:'num',syn:['intervalfc','repeatfc','recurringfc','intfc','fcinterval','repeatintervalfc'],ex:''}),
+  F('intDays','Interval days',{t:'num',syn:['intervaldays','repeatdays','intdays','daysinterval','calendardays'],ex:''}),
+  F('intMonths','Interval months',{t:'num',syn:['intervalmonths','repeatmonths','intmonths','monthsinterval','mo','months'],ex:'12'}),
+];
+const FIRST_FIELDS=[
+  F('firstDate','First due date',{t:'date',syn:['duedate','firstduedate','initialduedate','dueby','compliancedue','complianceduedate','nextduedate'],ex:'2027-01-31',fmt:'Date — only used if never done'}),
+  F('firstFH','First due at aircraft FH',{t:'num',syn:['dueatfh','duefh','firstduefh','initialduefh','nextduefh'],ex:''}),
+  F('firstFC','First due at aircraft FC',{t:'num',syn:['dueatfc','duefc','firstduefc','initialduefc','nextduefc'],ex:''}),
+];
+const IMP={
+  aircraft:{label:'Aircraft',sheet:'Aircraft',coll:'aircraft',help:'Import first: everything else is linked to an aircraft by its registration.',fields:[
+    F('reg','Registration',{req:1,syn:['reg','registration','tail','tailno','acreg','aircraft'],ex:'9M-DEM'}),
+    F('type','Aircraft type',{req:1,syn:['type','actype','model','aircrafttype'],ex:'ATR 72-600'}),
+    F('msn','MSN',{req:1,syn:['msn','serial','serialno','serialnumber','manufacturerserialnumber'],ex:'1312'}),
+    F('engine','Engine type',{syn:['engine','enginetype','engines','powerplant'],ex:'PW127M'}),
+    F('operator','Operator',{syn:['operator','owner','company'],ex:'Demo Air Sdn Bhd'}),
+    F('camoRef','CAMO approval ref',{syn:['camo','camoref','camoapproval','approval'],ex:'MY.CAMO.000'}),
+    F('baseDate','Totals as at',{t:'date',syn:['asat','totalsasat','asof','totalsdate','date'],ex:'2026-06-01',fmt:'Date (blank = today)'}),
+    F('baseFH','Airframe total FH',{t:'num',req:1,syn:['tsn','totalhours','airframehours','totalfh','airframefh','fh','hours','ttaf','ttsn'],ex:'8774.5',fmt:'Hours, decimal or hh:mm'}),
+    F('baseFC','Airframe total FC',{t:'num',req:1,syn:['csn','totalcycles','airframecycles','totalfc','fc','cycles','landings'],ex:'6210'}),
+    F('planFH','Planned FH per day',{t:'num',syn:['plannedfh','fhperday','dailyfh','utilisationfh','utilizationfh'],ex:'7.3'}),
+    F('planFC','Planned FC per day',{t:'num',syn:['plannedfc','fcperday','dailyfc','utilisationfc','utilizationfc'],ex:'5.2'}),
+  ]},
+  util:{label:'Utilisation',sheet:'Utilisation',coll:'util',help:'Tech log flight hours and cycles, one row per day or per tech log page.',fields:[
+    REGF,
+    F('date','Date',{t:'date',req:1,syn:['date','flightdate','day'],ex:'2026-06-17'}),
+    F('fh','Flight hours',{t:'num',req:1,syn:['fh','hours','flighthours','blockhours','airtime','hrs','flthrs'],ex:'6.4',fmt:'Decimal or hh:mm'}),
+    F('fc','Cycles',{t:'num',req:1,syn:['fc','cycles','landings','ldg','ldgs','flights','sectors'],ex:'4'}),
+    F('ref','Tech log ref',{syn:['techlog','techlogref','tlp','tlpage','page','ref','sector'],ex:'TL-0457'}),
+  ]},
+  ads:{label:'AD / SB',sheet:'AD_SB',coll:'ads',help:'Airworthiness directives and service bulletins with their applicability and last compliance.',fields:[
+    F('ref','AD / SB reference',{req:1,syn:['ref','reference','adno','adnumber','sbno','sbnumber','adsb','adsbno','adsbref','document','docno','number'],ex:'AD 2025-0714'}),
+    REGF,
+    F('docType','Type (AD or SB)',{syn:['doctype','type','adorsb','documenttype'],ex:'AD',fmt:'AD or SB (blank: worked out from the reference)'}),
+    F('authority','Authority',{syn:['authority','issuer','issuedby','source','oem'],ex:'EASA'}),
+    F('subject','Subject',{req:1,syn:['subject','title','description','desc'],ex:'Windshield wiring inspection'}),
+    F('ata','ATA',{syn:['ata','atachapter','chapter'],ex:'30'}),
+    F('applicable','Applicable',{syn:['applicable','applicability','app','status'],ex:'Yes',fmt:'Yes / No (No = not applicable)'}),
+    F('naReason','Not applicable reason',{syn:['nareason','reason','notapplicablereason','remarks','justification'],ex:''}),
+    F('compliance','Compliance type',{syn:['compliance','compliancetype','onetimerecurring','recurring','repetitive'],ex:'Recurring',fmt:'One-time / Recurring (blank: recurring if an interval is given)'}),
+    ...FIRST_FIELDS,...INT_FIELDS,
+    F('moc','Method of compliance',{syn:['moc','methodofcompliance','method','amoc','sbref'],ex:'SB 30-0042'}),
+    ...LASTF,
+  ]},
+  comps:{label:'Components',sheet:'Components',coll:'components',help:'Life-limited and hard-time parts. Give either current TSN/CSN, or the values at installation.',fields:[
+    REGF,
+    F('name','Component',{req:1,syn:['component','name','description','desc','part','partname','nomenclature'],ex:'HPT Stage 1 Disk'}),
+    F('pn','Part number',{req:1,syn:['pn','partno','partnumber','pno'],ex:'1234-56'}),
+    F('sn','Serial number',{req:1,syn:['sn','serial','serialno','serialnumber','sno'],ex:'ABC123'}),
+    F('ata','ATA',{syn:['ata','atachapter','chapter'],ex:'72-50'}),
+    F('position','Position',{syn:['position','pos','location','installedposition'],ex:'Eng 1'}),
+    F('limitFH','Limit FH',{t:'num',syn:['limitfh','lifefh','fhlimit','lifelimitfh','tbofh','tbo','hourslimit'],ex:''}),
+    F('limitFC','Limit FC',{t:'num',syn:['limitfc','lifefc','fclimit','lifelimitfc','cycleslimit','lifelimitcycles'],ex:'20000'}),
+    F('limitMonths','Limit months',{t:'num',syn:['limitmonths','calendarlimit','lifemonths','monthslimit'],ex:''}),
+    F('mfgDate','Calendar start date',{t:'date',syn:['mfgdate','manufacturedate','dom','datemanufactured','lastoverhaul','lastoverhauldate','calendarstart'],ex:'',fmt:'Date — needed with a months limit'}),
+    F('tsnNow','Current TSN (part FH)',{t:'num',syn:['tsn','tsnnow','currenttsn','timesincenew','parthours'],ex:'',fmt:'Part hours since new, as of today'}),
+    F('csnNow','Current CSN (part FC)',{t:'num',syn:['csn','csnnow','currentcsn','cyclessincenew','partcycles'],ex:'19180',fmt:'Part cycles since new, as of today'}),
+    F('installDate','Installation date',{t:'date',syn:['installdate','installed','dateinstalled','installationdate','fitted'],ex:''}),
+    F('acFHInstall','Aircraft FH at installation',{t:'num',syn:['acfhinstall','aircraftfhatinstall','actsnatinstall','fhatinstall'],ex:'',fmt:'Use with TSN at installation, instead of current TSN'}),
+    F('acFCInstall','Aircraft FC at installation',{t:'num',syn:['acfcinstall','aircraftfcatinstall','accsnatinstall','fcatinstall'],ex:''}),
+    F('tsnInstall','Part TSN at installation',{t:'num',syn:['tsninstall','tsnatinstall','tsnatinstallation'],ex:''}),
+    F('csnInstall','Part CSN at installation',{t:'num',syn:['csninstall','csnatinstall','csnatinstallation'],ex:''}),
+  ]},
+  tasks:{label:'Maintenance tasks',sheet:'Tasks',coll:'tasks',help:'Scheduled tasks from the approved maintenance programme, with intervals and when each was last done.',fields:[
+    F('ref','Task reference',{req:1,syn:['ref','task','taskref','taskno','tasknumber','taskcard','mpdref','mpd'],ex:'32-100-01'}),
+    REGF,
+    F('desc','Description',{req:1,syn:['description','desc','title','taskdescription','task'],ex:'Brake wear pin check'}),
+    F('ata','ATA',{syn:['ata','atachapter','chapter'],ex:'32'}),
+    F('pkg','Check / package',{syn:['pkg','package','check','checktype','zone'],ex:'A-check'}),
+    F('ampRev','AMP revision',{syn:['amprev','amp','revision','rev'],ex:'Rev 12'}),
+    ...INT_FIELDS,...FIRST_FIELDS,...LASTF,
+  ]},
+  defects:{label:'Deferred defects',sheet:'Defects',coll:'defects',help:'Open MEL items and other deferred defects.',fields:[
+    REGF,
+    F('desc','Defect description',{req:1,syn:['defect','description','desc','defectdescription','fault'],ex:'Seat 14F recline inoperative'}),
+    F('ata','ATA',{req:1,syn:['ata','atachapter','chapter'],ex:'25-21'}),
+    F('cat','Category',{req:1,syn:['cat','category','melcat','melcategory','rectificationcategory'],ex:'C',fmt:'A, B, C, D or Non-MEL'}),
+    F('melRef','MEL reference',{syn:['melref','mel','melitem','melitemno'],ex:'25-21-03',fmt:'Required unless Non-MEL'}),
+    F('catADays','Cat A interval days',{t:'num',syn:['catadays','cataint','cataduration'],ex:'',fmt:'Required for Cat A (from MEL remarks)'}),
+    F('limitDays','Non-MEL limit days',{t:'num',syn:['limitdays','deferrallimit','limit'],ex:'',fmt:'Required for Non-MEL'}),
+    F('raisedDate','Date raised',{t:'date',req:1,syn:['raised','dateraised','raiseddate','date','deferred','datedeferred','discovered'],ex:'2026-06-18'}),
+    F('techLog','Tech log ref',{syn:['techlog','techlogref','tlp','page','ddref','addref'],ex:'TL-0460'}),
+  ]},
+};
+const IMP_ORDER=['aircraft','util','ads','comps','tasks','defects'];
+const imp={type:'aircraft',file:null,sheets:[],si:0,hr:0,map:{},mode:'skip'};
+
+/* ---- value parsing ---- */
+const normH=s=>String(s??'').toLowerCase().replace(/\*/g,'').replace(/[^a-z0-9]/g,'');
+const normRef=s=>String(s??'').toUpperCase().replace(/[\s\-_.\/]/g,'');
+function parseNum(v){
+  if(v===''||v==null)return null;if(typeof v==='number')return v;
+  let s=String(v).trim().replace(/[,\s]/g,'');const hm=s.match(/^(\d+):([0-5]\d)$/);if(hm)return +hm[1]+ +hm[2]/60;
+  s=s.replace(/(fh|fc|hrs?|h|cyc|cycles|ldgs?|days?|d|mo|months?)$/i,'');
+  const n=Number(s);return s===''||isNaN(n)?NaN:n;
+}
+const MON={jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12};
+const yr4=y=>{y=+y;return y<100?2000+y:y};
+function mkISO(y,m,d){if(m<1||m>12||d<1||d>31)return NaN;const dt=new Date(y,m-1,d);if(dt.getMonth()!==m-1)return NaN;return localISO(dt)}
+function excelDate(n){return new Date(Date.UTC(1899,11,30)+Math.round(n*DAY)).toISOString().slice(0,10)}
+function parseDate(v){
+  if(v===''||v==null)return null;
+  if(typeof v==='number')return v>20000&&v<80000?excelDate(v):NaN;
+  const s=String(v).trim();let m;
+  if((m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/)))return mkISO(+m[1],+m[2],+m[3]);
+  if((m=s.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})$/)))return mkISO(yr4(m[3]),+m[2],+m[1]);
+  if((m=s.match(/^(\d{1,2})[\s\-]([A-Za-z]{3})[A-Za-z]*\.?[\s\-,]+(\d{2,4})$/))&&MON[m[2].toLowerCase()])return mkISO(yr4(m[3]),MON[m[2].toLowerCase()],+m[1]);
+  if(/^\d{5}(\.\d+)?$/.test(s))return parseDate(Number(s));
+  return NaN;
+}
+
+/* ---- zip read (xlsx is a zip of XML files) ---- */
+function unzipIndex(buf){
+  const dv=new DataView(buf);let eocd=-1;
+  for(let i=buf.byteLength-22;i>=Math.max(0,buf.byteLength-65557);i--){if(dv.getUint32(i,true)===0x06054b50){eocd=i;break}}
+  if(eocd<0)throw new Error('this is not a valid .xlsx file');
+  const n=dv.getUint16(eocd+10,true);let p=dv.getUint32(eocd+16,true);const files={};const td=new TextDecoder();
+  for(let i=0;i<n;i++){
+    if(dv.getUint32(p,true)!==0x02014b50)throw new Error('corrupt zip directory');
+    const method=dv.getUint16(p+10,true),csize=dv.getUint32(p+20,true),nl=dv.getUint16(p+28,true),xl=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true),lho=dv.getUint32(p+42,true);
+    files[td.decode(new Uint8Array(buf,p+46,nl))]={method,csize,lho};p+=46+nl+xl+cl;
+  }
+  return {files,async read(name){
+    const f=files[name];if(!f)return null;
+    const start=f.lho+30+dv.getUint16(f.lho+26,true)+dv.getUint16(f.lho+28,true);
+    const data=new Uint8Array(buf,start,f.csize);
+    if(f.method===0)return td.decode(data);
+    if(f.method===8){
+      if(typeof DecompressionStream==='undefined')throw new Error('this browser cannot unzip .xlsx — use Chrome/Edge, or save as CSV');
+      const out=await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer();
+      return td.decode(out);
+    }
+    throw new Error('unsupported compression in .xlsx');
+  }};
+}
+function colIndex(ref){const m=String(ref).match(/^[A-Z]+/);if(!m)return 0;let n=0;for(const ch of m[0])n=n*26+(ch.charCodeAt(0)-64);return n-1}
+function colName(i){let s='';i++;while(i>0){const m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=Math.floor((i-1)/26)}return s}
+async function readXlsx(buf){
+  const z=unzipIndex(buf);
+  const xml=async n=>{const t=await z.read(n);return t?new DOMParser().parseFromString(t,'application/xml'):null};
+  const tags=(el,name)=>el?Array.from(el.getElementsByTagNameNS('*',name)):[];
+  const kids=(el,name)=>el?Array.from(el.children).filter(e=>e.localName===name):[];
+  const wb=await xml('xl/workbook.xml');if(!wb)throw new Error('no workbook found — is this an Excel file?');
+  const relMap={};tags(await xml('xl/_rels/workbook.xml.rels'),'Relationship').forEach(r=>relMap[r.getAttribute('Id')]=r.getAttribute('Target'));
+  const strings=tags(await xml('xl/sharedStrings.xml'),'si').map(si=>tags(si,'t').filter(t=>t.parentNode.localName!=='rPh').map(t=>t.textContent).join(''));
+  const st=await xml('xl/styles.xml');const custom={};tags(st,'numFmt').forEach(n=>custom[n.getAttribute('numFmtId')]=n.getAttribute('formatCode'));
+  const isDateFmt=id=>{id=+id;if((id>=14&&id<=22)||(id>=27&&id<=36)||(id>=45&&id<=47)||(id>=50&&id<=58))return true;const c=custom[id];if(!c)return false;const s=c.replace(/"[^"]*"/g,'').replace(/\[[^\]]*\]/g,'').replace(/\\./g,'');return /[dy]/i.test(s)};
+  const dateStyle=kids(tags(st,'cellXfs')[0],'xf').map(x=>isDateFmt(x.getAttribute('numFmtId')||0));
+  const out=[];
+  for(const s of tags(wb,'sheet')){
+    const rid=s.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships','id')||s.getAttribute('r:id');
+    let target=relMap[rid];if(!target)continue;
+    target=target.startsWith('/')?target.slice(1):'xl/'+target.replace(/^\.\//,'');
+    const doc=await xml(target);if(!doc)continue;
+    const rows=[];let lastR=-1;
+    tags(doc,'row').forEach(rowEl=>{
+      const ri=rowEl.getAttribute('r')?+rowEl.getAttribute('r')-1:lastR+1;lastR=ri;
+      const arr=rows[ri]=rows[ri]||[];let ci=-1;
+      kids(rowEl,'c').forEach(c=>{
+        const ref=c.getAttribute('r');ci=ref?colIndex(ref):ci+1;
+        const t=c.getAttribute('t');const vEl=kids(c,'v')[0];let v=vEl?vEl.textContent:'';
+        if(t==='s')v=strings[+v]??'';
+        else if(t==='inlineStr')v=tags(c,'t').map(x=>x.textContent).join('');
+        else if(t==='b')v=v==='1'?'TRUE':'FALSE';
+        else if(t==='d')v=String(v).slice(0,10);
+        else if(t==='str'||t==='e'){/* keep text */}
+        else if(v!==''){const n=Number(v);v=dateStyle[+c.getAttribute('s')||0]&&n>=1?excelDate(n):n}
+        arr[ci]=v;
+      });
+    });
+    for(let i=0;i<rows.length;i++){rows[i]=rows[i]||[];for(let j=0;j<rows[i].length;j++)if(rows[i][j]===undefined)rows[i][j]=''}
+    out.push({name:s.getAttribute('name'),rows});
+  }
+  if(!out.length)throw new Error('no worksheets found');
+  return out;
+}
+function parseCSV(text){
+  text=text.replace(/^\ufeff/,'');
+  const first=text.split(/\r?\n/)[0]||'';
+  const delim=[',',';','\t'].sort((a,b)=>first.split(b).length-first.split(a).length)[0];
+  const rows=[];let row=[],f='',q=false;
+  for(let i=0;i<text.length;i++){
+    const ch=text[i];
+    if(q){if(ch==='"'){if(text[i+1]==='"'){f+='"';i++}else q=false}else f+=ch}
+    else if(ch==='"')q=true;
+    else if(ch===delim){row.push(f);f=''}
+    else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&text[i+1]==='\n')i++;row.push(f);rows.push(row);row=[];f=''}
+    else f+=ch;
+  }
+  if(f!==''||row.length){row.push(f);rows.push(row)}
+  return rows;
+}
+
+/* ---- zip write + xlsx template ---- */
+const CRC_T=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+function crc32(u8){let c=0xFFFFFFFF;for(let i=0;i<u8.length;i++)c=CRC_T[(c^u8[i])&0xFF]^(c>>>8);return (c^0xFFFFFFFF)>>>0}
+function zipStore(files,mime){
+  const enc=new TextEncoder(),parts=[],central=[];let off=0;
+  for(const f of files){
+    const name=enc.encode(f.name),data=enc.encode(f.data),crc=crc32(data);
+    const lh=new DataView(new ArrayBuffer(30));
+    lh.setUint32(0,0x04034b50,true);lh.setUint16(4,20,true);lh.setUint16(6,0x0800,true);lh.setUint16(12,0x21,true);
+    lh.setUint32(14,crc,true);lh.setUint32(18,data.length,true);lh.setUint32(22,data.length,true);lh.setUint16(26,name.length,true);
+    parts.push(lh.buffer,name,data);
+    const ch=new DataView(new ArrayBuffer(46));
+    ch.setUint32(0,0x02014b50,true);ch.setUint16(4,20,true);ch.setUint16(6,20,true);ch.setUint16(8,0x0800,true);ch.setUint16(14,0x21,true);
+    ch.setUint32(16,crc,true);ch.setUint32(20,data.length,true);ch.setUint32(24,data.length,true);ch.setUint16(28,name.length,true);ch.setUint32(42,off,true);
+    central.push(ch.buffer,name);off+=30+name.length+data.length;
+  }
+  const cdSize=central.reduce((s,b)=>s+(b.byteLength??b.length),0);
+  const end=new DataView(new ArrayBuffer(22));
+  end.setUint32(0,0x06054b50,true);end.setUint16(8,files.length,true);end.setUint16(10,files.length,true);end.setUint32(12,cdSize,true);end.setUint32(16,off,true);
+  return new Blob([...parts,...central,end.buffer],{type:mime});
+}
+function buildXlsx(sheets){
+  const x=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  const H='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+  const R='http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+  const files=[
+    {name:'[Content_Types].xml',data:`${H}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sheets.map((s,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`},
+    {name:'_rels/.rels',data:`${H}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${R}/officeDocument" Target="xl/workbook.xml"/></Relationships>`},
+    {name:'xl/workbook.xml',data:`${H}<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="${R}"><sheets>${sheets.map((s,i)=>`<sheet name="${x(s.name)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets></workbook>`},
+    {name:'xl/_rels/workbook.xml.rels',data:`${H}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((s,i)=>`<Relationship Id="rId${i+1}" Type="${R}/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="rId${sheets.length+1}" Type="${R}/styles" Target="styles.xml"/></Relationships>`},
+    {name:'xl/styles.xml',data:`${H}<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="3"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><b/><sz val="13"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF2B7BE5"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="4"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="49" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`},
+  ];
+  sheets.forEach((s,i)=>{
+    const rowsXml=s.rows.map((r,ri)=>`<row r="${ri+1}">${r.map((v,ci)=>{
+      const ref=colName(ci)+(ri+1),st=ri===s.headRow?' s="1"':(ri===0&&s.titleRow?' s="3"':'');
+      return typeof v==='number'?`<c r="${ref}"${st}><v>${v}</v></c>`:`<c r="${ref}" t="inlineStr"${st}><is><t xml:space="preserve">${x(v)}</t></is></c>`}).join('')}</row>`).join('');
+    const cols=s.widths?`<cols>${s.widths.map((w,ci)=>`<col min="${ci+1}" max="${ci+1}" width="${w}" customWidth="1"${s.textCols&&s.textCols[ci]?' style="2"':''}/>`).join('')}</cols>`:'';
+    const pane=s.headRow===0?'<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>':'';
+    files.push({name:`xl/worksheets/sheet${i+1}.xml`,data:`${H}<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">${pane}${cols}<sheetData>${rowsXml}</sheetData></worksheet>`});
+  });
+  return zipStore(files,'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+}
+function templateWorkbook(types){
+  const sheets=types.map(t=>{const fs=IMP[t].fields;return {name:IMP[t].sheet,rows:[fs.map(f=>f.l+(f.req?' *':''))],headRow:0,
+    widths:fs.map(f=>Math.max(13,Math.min(34,f.l.length+5))),textCols:fs.map(f=>f.t!=='num')}});
+  const ins=[['iCAMS import template'],[''],
+    ['How to use: fill one row per item under the blue header row. Columns marked * are required. You can delete columns you do not need or paste your own columns. iCAMS matches columns by name and lets you correct the matching.'],
+    ['Dates: YYYY-MM-DD, DD/MM/YYYY, 17 Jun 2026, or Excel dates. Hours: decimal (1234.5) or hh:mm (1234:30). Text columns are pre-formatted as text so Excel will not turn ATA codes like 05-12 into dates.'],
+    ['Order: import Aircraft first. Every other sheet links to an aircraft by its registration.'],[''],
+    ['Sheet','Column','Required','Format / notes','Example']];
+  types.forEach(t=>IMP[t].fields.forEach(f=>ins.push([IMP[t].sheet,f.l,f.req?'Yes':'',f.fmt||(f.t==='num'?'Number':f.t==='date'?'Date':'Text'),f.ex??''])));
+  sheets.push({name:'Instructions',rows:ins,headRow:6,titleRow:true,widths:[14,30,10,70,22]});
+  return buildXlsx(sheets);
+}
+function downloadTemplate(all){
+  const types=all?IMP_ORDER:[imp.type];
+  downloadBlob(templateWorkbook(types),all?'icams-import-template.xlsx':`icams-template-${IMP[imp.type].sheet.toLowerCase()}.xlsx`);
+}
+
+/* ---- mapping ---- */
+function fieldKeys(f){return [normH(f.l),normH(f.k),...(f.syn||[])]}
+function headerScore(sh,type){
+  const keys=new Set(IMP[type||imp.type].fields.flatMap(fieldKeys));let row=0,score=-1;
+  sh.rows.slice(0,20).forEach((r,i)=>{const s=r.filter(c=>keys.has(normH(c))).length;if(s>score){score=s;row=i}});
+  return {row,score};
+}
+function detectHeader(sh){return headerScore(sh).row}
+// sheet named like the type, else the sheet whose header row matches the most columns
+function bestSheet(type){
+  const want=normH(IMP[type].sheet);const named=imp.sheets.findIndex(s=>normH(s.name)===want&&s.rows.length>1);
+  if(named>=0)return {i:named,score:99};
+  let i=-1,score=0;imp.sheets.forEach((s,j)=>{const h=headerScore(s,type).score;if(h>score){score=h;i=j}});
+  return {i,score};
+}
+function autoMap(){
+  const sh=imp.sheets[imp.si];imp.map={};if(!sh)return;
+  const hdr=(sh.rows[imp.hr]||[]).map(normH),used=new Set();
+  const fields=IMP[imp.type].fields;
+  // pass 1: exact header matches (label, key or synonym)
+  for(const f of fields){
+    const keys=fieldKeys(f);let best=-1,bscore=0;
+    hdr.forEach((h,i)=>{if(!h||used.has(i))return;const at=keys.indexOf(h);if(at>=0&&100-at>bscore){bscore=100-at;best=i}});
+    if(best>=0){imp.map[f.k]=best;used.add(best)}
+  }
+  // pass 2: partial matches, longest matching name wins across all fields
+  const cand=[];
+  fields.forEach(f=>{if(imp.map[f.k]!=null)return;const keys=fieldKeys(f).filter(k=>k.length>=5);
+    hdr.forEach((h,i)=>{if(!h||used.has(i))return;const m=Math.max(0,...keys.filter(k=>h.includes(k)).map(k=>k.length),...keys.filter(k=>h.length>=5&&k.includes(h)).map(()=>h.length));
+      if(m)cand.push({f:f.k,i,score:m/Math.max(h.length,1)+m/100})})});
+  cand.sort((a,b)=>b.score-a.score).forEach(c=>{if(imp.map[c.f]==null&&!used.has(c.i)){imp.map[c.f]=c.i;used.add(c.i)}});
+}
+function selectSheet(i){
+  imp.si=i;const sh=imp.sheets[i];if(!sh)return;
+  imp.hr=detectHeader(sh);autoMap();
+}
+function setImpType(t){
+  imp.type=t;
+  if(imp.sheets.length){const b=bestSheet(t);selectSheet(b.i>=0&&b.score>=2?b.i:imp.si)}
+  renderImport();
+}
+async function onImportFile(file){
+  if(!file)return;
+  imp.file=file.name;imp.sheets=[];imp.mode='skip';
+  try{
+    if(/\.(csv|txt|tsv)$/i.test(file.name))imp.sheets=[{name:file.name.replace(/\.[^.]+$/,''),rows:parseCSV(await file.text())}];
+    else if(/\.(xlsx|xlsm)$/i.test(file.name))imp.sheets=await readXlsx(await file.arrayBuffer());
+    else if(/\.xls$/i.test(file.name))throw new Error('the old .xls format is not supported. In Excel use File › Save As › Excel Workbook (.xlsx) or CSV');
+    else throw new Error('choose an .xlsx or .csv file');
+    // pick the sheet that matches the selected type, else switch type to match the first recognised sheet name
+    let b=bestSheet(imp.type);
+    if(b.score<2){let top={t:null,i:-1,score:1};for(const t of IMP_ORDER){const x=bestSheet(t);if(x.score>top.score)top={t,...x}}if(top.t){imp.type=top.t;b=top}}
+    selectSheet(b.i>=0?b.i:0);
+    showToast(`Read ${imp.sheets.length} sheet(s) from ${file.name}`,'green');
+  }catch(e){imp.sheets=[];imp.file=null;showToast('Could not read file: '+e.message,'red')}
+  renderImport();
+}
+
+/* ---- row building & validation ---- */
+function resolveAc(r){
+  const reg=String(r.raw.reg??'').toUpperCase().replace(/\s/g,'');
+  if(!reg)return null;
+  const ac=db.aircraft.find(a=>a.reg.toUpperCase().replace(/\s/g,'')===reg);
+  if(!ac)r.errors.push(`Unknown aircraft "${reg}": import it on the Aircraft sheet or register it first`);
+  else r.obj.acId=ac.id;
+  delete r.obj.reg;return ac;
+}
+function takeLast(r,ac){
+  const o=r.obj;
+  if(o.lastDate){
+    r.last={date:o.lastDate,fh:o.lastFH,fc:o.lastFC,crs:o.crs};
+    if(o.lastDate>todayISO())r.errors.push('Last done date is in the future');
+    if(ac){const t=acTotals(ac);if(num(o.lastFH)&&o.lastFH>t.fh+0.05)r.errors.push(`Last done FH ${fmt1(o.lastFH)} is above the aircraft total (${fmt1(t.fh)})`);if(num(o.lastFC)&&o.lastFC>t.fc)r.errors.push(`Last done FC ${fmt(o.lastFC)} is above the aircraft total (${fmt(t.fc)})`)}
+    const it=Object.assign({},o);
+    if((num(it.intFH)&&!num(o.lastFH))||(num(it.intFC)&&!num(o.lastFC)))r.warnings.push('Has an FH/FC interval but no last done FH/FC: that limit cannot be tracked');
+  }else if(num(o.lastFH)||num(o.lastFC))r.errors.push('Last done FH/FC given without a last done date');
+  ['lastDate','lastFH','lastFC','crs'].forEach(k=>delete o[k]);
+}
+const hasInt=o=>num(o.intFH)||num(o.intFC)||num(o.intDays)||num(o.intMonths);
+const FINISH={
+  aircraft(r){const o=r.obj;o.reg=String(o.reg).toUpperCase().replace(/\s/g,'');if(!o.baseDate&&!db.aircraft.some(a=>a.reg.toUpperCase()===o.reg))o.baseDate=todayISO();if(o.baseDate>todayISO())r.errors.push('Totals date is in the future');
+    if(num(o.baseFC)&&!Number.isInteger(o.baseFC))r.warnings.push('Cycles are not a whole number');
+    r.key=o.reg;r.existing=db.aircraft.find(a=>a.reg.toUpperCase()===o.reg);
+    if(r.existing&&imp.mode==='update'&&(o.baseFH!==r.existing.baseFH||o.baseDate!==r.existing.baseDate))r.warnings.push('Changes opening totals: all calculated figures for this aircraft will change');},
+  util(r){const ac=resolveAc(r),o=r.obj;
+    if(ac){if(o.date&&o.date<ac.baseDate)r.errors.push(`Before the opening totals date (${fmtDate(ac.baseDate)}): would not count`)}
+    if(o.date&&o.date>todayISO())r.errors.push('Date is in the future');
+    if(num(o.fh)&&(o.fh<0||o.fh>24))r.errors.push('Flight hours must be 0–24 per row');
+    if(num(o.fc)&&(!Number.isInteger(o.fc)||o.fc>40))r.errors.push('Cycles must be a whole number up to 40');
+    r.key=[o.acId,o.date,o.fh,o.fc,o.ref].join('|');
+    r.existing=db.util.find(u=>u.acId===o.acId&&u.date===o.date&&+u.fh===+o.fh&&+u.fc===+o.fc&&(u.ref||'')===(o.ref||''));
+    r.noUpdate=true;},
+  ads(r){const ac=resolveAc(r),o=r.obj;
+    o.docType=/^sb$/i.test(o.docType)?'SB':/^ad$/i.test(o.docType)?'AD':(/^\s*sb/i.test(o.ref)?'SB':'AD');
+    const auth=['CAAM','EASA','FAA','TCCA','ANAC','CASA','OEM'].find(a=>a.toLowerCase()===String(o.authority).toLowerCase());o.authority=auth||o.authority||(o.docType==='SB'?'OEM':'');
+    o.applicable=/^(n|no|not ?applicable|n\/?a|false|0)$/i.test(String(o.applicable).trim())?'Not applicable':'Applicable';
+    if(o.applicable==='Not applicable'&&!o.naReason)r.warnings.push('Not applicable with no reason given');
+    const c=String(o.compliance||'');o.compliance=/rec|rep|rpt|interval/i.test(c)?'Recurring':/one|once|single|terminat/i.test(c)?'One-time':(hasInt(o)?'Recurring':'One-time');
+    if(o.applicable==='Applicable'&&o.compliance==='Recurring'&&!hasInt(o))r.errors.push('Recurring but no interval given');
+    takeLast(r,ac);
+    if(o.applicable==='Applicable'&&!r.last&&!num(o.firstFH)&&!num(o.firstFC)&&!o.firstDate)r.warnings.push('No last compliance and no due limit: it will show as "No limit set"');
+    r.key=o.acId+'|'+normRef(o.ref);r.existing=db.ads.find(a=>a.acId===o.acId&&normRef(a.ref)===normRef(o.ref));},
+  comps(r){const ac=resolveAc(r),o=r.obj,t=ac?acTotals(ac):null;
+    if(!num(o.limitFH)&&!num(o.limitFC)&&!num(o.limitMonths))r.errors.push('No life limit (FH, FC or months)');
+    if(num(o.limitMonths)&&!o.mfgDate)r.errors.push('Months limit needs a calendar start date');
+    if(num(o.limitFH)){if(num(o.acFHInstall)&&num(o.tsnInstall)){}else if(num(o.tsnNow)&&t){o.acFHInstall=Math.round(t.fh*10)/10;o.tsnInstall=o.tsnNow}else r.errors.push('FH limit needs current TSN (or aircraft FH and part TSN at installation)')}
+    if(num(o.limitFC)){if(num(o.acFCInstall)&&num(o.csnInstall)){}else if(num(o.csnNow)&&t){o.acFCInstall=t.fc;o.csnInstall=o.csnNow}else r.errors.push('FC limit needs current CSN (or aircraft FC and part CSN at installation)')}
+    if(num(o.limitFH)&&num(o.tsnNow)&&o.tsnNow>o.limitFH)r.warnings.push('Already beyond its FH limit');
+    if(num(o.limitFC)&&num(o.csnNow)&&o.csnNow>o.limitFC)r.warnings.push('Already beyond its FC limit');
+    delete o.tsnNow;delete o.csnNow;
+    r.key=normRef(o.pn)+'|'+normRef(o.sn);
+    r.existing=db.components.find(c=>!c.removedDate&&normRef(c.pn)===normRef(o.pn)&&normRef(c.sn)===normRef(o.sn));
+    if(r.existing&&o.acId&&r.existing.acId!==o.acId)r.warnings.push(`Same P/N and S/N is installed on ${acReg(r.existing.acId)}`);},
+  tasks(r){const ac=resolveAc(r),o=r.obj;
+    if(!hasInt(o))r.errors.push('No interval given');
+    takeLast(r,ac);
+    if(!r.last&&!num(o.firstFH)&&!num(o.firstFC)&&!o.firstDate)r.warnings.push('Never done and no first due point: it will show as "No limit set"');
+    r.key=o.acId+'|'+normRef(o.ref);r.existing=db.tasks.find(x=>x.acId===o.acId&&normRef(x.ref)===normRef(o.ref));},
+  defects(r){resolveAc(r);const o=r.obj;
+    const c=String(o.cat).trim().toUpperCase().replace(/^CAT(EGORY)?\s*/,'');
+    o.cat=['A','B','C','D'].includes(c)?c:/NON|NM|NDD|ADD|OTHER/.test(c)?'NM':'';
+    if(!o.cat)r.errors.push(`Category "${r.raw.cat}" not recognised (use A, B, C, D or Non-MEL)`);
+    if(o.cat&&o.cat!=='NM'&&!o.melRef)r.errors.push('MEL reference required');
+    if(o.cat==='A'&&!num(o.catADays))r.errors.push('Cat A needs its interval in days (from MEL remarks)');
+    if(o.cat==='NM'&&!num(o.limitDays))r.errors.push('Non-MEL defect needs a limit in days');
+    if(o.raisedDate&&o.raisedDate>todayISO())r.errors.push('Date raised is in the future');
+    if(o.cat&&o.raisedDate&&!r.errors.length){const dc=defectCalc({...o,status:'Open'});if(dc.status==='overdue')r.warnings.push(`Deferral already expired on ${fmtDate(dc.expiry)}`)}
+    r.key=[o.acId,ataKey(o),o.raisedDate,String(o.desc).toLowerCase()].join('|');
+    r.existing=db.defects.find(d=>d.acId===o.acId&&d.raisedDate===o.raisedDate&&String(d.desc).toLowerCase()===String(o.desc).toLowerCase());},
+};
+function buildRows(){
+  const sh=imp.sheets[imp.si];if(!sh)return [];
+  const T=IMP[imp.type],out=[],seen=new Set();
+  for(let ri=imp.hr+1;ri<sh.rows.length;ri++){
+    const row=sh.rows[ri]||[],r={row:ri+1,raw:{},obj:{},errors:[],warnings:[]};let any=false;
+    for(const f of T.fields){const ci=imp.map[f.k];let v=ci!=null&&ci>=0?row[ci]:'';if(typeof v==='string')v=v.trim();r.raw[f.k]=v??'';if(v!==''&&v!=null)any=true}
+    if(!any)continue;
+    for(const f of T.fields){
+      const v=r.raw[f.k];
+      if(v===''||v==null){r.obj[f.k]=f.t==='num'?null:'';if(f.req)r.errors.push(`${f.l} is missing`);continue}
+      if(f.t==='num'){const n=parseNum(v);if(Number.isNaN(n)){r.errors.push(`${f.l}: "${v}" is not a number`);r.obj[f.k]=null}else{if(n<0)r.errors.push(`${f.l} is negative`);r.obj[f.k]=n}}
+      else if(f.t==='date'){const d=parseDate(v);if(typeof d==='number'){r.errors.push(`${f.l}: "${v}" is not a recognised date`);r.obj[f.k]=''}else r.obj[f.k]=d}
+      else r.obj[f.k]=String(v);
+    }
+    FINISH[imp.type](r);
+    if(r.key){if(seen.has(r.key))r.errors.push('Duplicate of an earlier row in this file');seen.add(r.key)}
+    out.push(r);
+  }
+  return out;
+}
+function rowSummary(r){
+  const w=r.raw,t=imp.type;
+  if(t==='aircraft')return `${w.reg} · ${w.type} · MSN ${w.msn}`;
+  if(t==='util')return `${w.reg} · ${typeof r.obj.date==='string'&&r.obj.date?fmtDate(r.obj.date):w.date} · ${w.fh} FH / ${w.fc} FC`;
+  if(t==='ads')return `${w.reg} · ${w.ref} — ${w.subject}`;
+  if(t==='comps')return `${w.reg} · ${w.name} · ${w.pn} S/N ${w.sn}`;
+  if(t==='tasks')return `${w.reg} · ${w.ref} — ${w.desc}`;
+  return `${w.reg} · Cat ${w.cat} · ${w.desc}`;
+}
+
+/* ---- apply ---- */
+const cleanObj=o=>Object.fromEntries(Object.entries(o).filter(([,v])=>v!==''&&v!==null&&v!==undefined));
+function applyLast(item,last,kind){
+  if(!last)return;
+  if(item.lastDone&&item.lastDone.date>=last.date)return;
+  const prev=item.lastDone||null;
+  item.lastDone={date:last.date,fh:num(last.fh)?last.fh:null,fc:num(last.fc)?last.fc:null};
+  db.records.push({id:uid(),acId:item.acId,kind,itemId:item.id,ref:item.ref,desc:(item.subject||item.desc)+' (imported history)',date:last.date,fh:item.lastDone.fh,fc:item.lastDone.fc,crs:last.crs||'IMPORTED',notes:`Imported from ${imp.file}. The source record is held by the operator.`,by:db.settings.user,entered:todayISO(),late:false,prev});
+}
+function applyRow(r){
+  const t=imp.type,o=r.obj;
+  if(r.existing){
+    if(imp.mode==='skip'||r.noUpdate)return 'skipped';
+    Object.assign(r.existing,cleanObj(o));
+    if(t==='ads'||t==='tasks')applyLast(r.existing,r.last,t==='ads'?r.existing.docType:'Task');
+    return 'updated';
+  }
+  let item;
+  if(t==='aircraft'){item={id:uid(),...o}}
+  else if(t==='util'){item={id:uid(),acId:o.acId,date:o.date,fh:o.fh,fc:o.fc,ref:o.ref,by:db.settings.user}}
+  else if(t==='defects'){item={id:uid(),status:'Open',ref:'DD-'+String(++db.seq.dd).padStart(4,'0'),...o}}
+  else item={id:uid(),lastDone:null,...o};
+  if(t==='ads'){item.terminated='No';if(item.docType==='SB')item.sbDecision=r.last?'Embody':'Pending evaluation'}
+  if(t==='comps'&&!item.installDate)item.installDate=todayISO();
+  if(t==='defects')item.procs='N/A';
+  db[IMP[t].coll].push(item);
+  if(t==='ads'||t==='tasks')applyLast(item,r.last,t==='ads'?item.docType:'Task');
+  return 'added';
+}
+function runImport(){
+  const rows=buildRows(),ok=rows.filter(r=>!r.errors.length),bad=rows.length-ok.length;
+  if(!ok.some(r=>!(r.existing&&(imp.mode==='skip'||r.noUpdate))))return showToast('Nothing new to import. Fix the errors shown, or choose to update existing items.','red');
+  const dup=ok.filter(r=>r.existing).length;
+  if(!confirm(`Import ${ok.length} row(s) of ${IMP[imp.type].label} from "${imp.file}"?\n\n${bad?`${bad} row(s) with errors will be skipped.\n`:''}${dup?`${dup} row(s) match existing items and will be ${imp.mode==='update'?'updated':'skipped'}.\n`:''}\nYou can undo this import afterwards.`))return;
+  try{localStorage.setItem(UNDO_KEY,JSON.stringify({ts:new Date().toISOString(),file:imp.file,type:IMP[imp.type].label,db}))}
+  catch(e){if(!confirm('There is not enough browser storage to keep an undo copy. Import anyway? Download a backup first if you are unsure.'))return;localStorage.removeItem(UNDO_KEY)}
+  const n={added:0,updated:0,skipped:0};
+  ok.forEach(r=>n[applyRow(r)]++);
+  audit('Import',IMP[imp.type].label,`${imp.file} [${imp.sheets[imp.si].name}]: ${n.added} added, ${n.updated} updated, ${n.skipped} skipped, ${bad} rejected`);
+  save();render();
+  showToast(`Imported: ${n.added} added, ${n.updated} updated, ${n.skipped} skipped${bad?`, ${bad} rejected`:''}`,'green');
+}
+function undoImport(){
+  let u;try{u=JSON.parse(localStorage.getItem(UNDO_KEY))}catch(e){u=null}
+  if(!u)return showToast('Nothing to undo','red');
+  if(!confirm(`Undo the import of "${u.file}" (${u.type}, ${new Date(u.ts).toLocaleString('en-GB')})?\n\nAll data goes back to how it was just before that import. Any changes made since then will also be lost.`))return;
+  db=u.db;normalise();audit('Undo','Import',`Reverted import of ${u.file} (${u.type})`);
+  localStorage.removeItem(UNDO_KEY);save();state.ac=null;render();showToast('Import undone','green');
+}
+
+/* ---- page ---- */
+function renderImport(){
+  const T=IMP[imp.type],sh=imp.sheets[imp.si],rows=sh?buildRows():[];
+  const skipRow=r=>r.existing&&(imp.mode==='skip'||r.noUpdate);
+  const live=rows.filter(r=>!r.errors.length&&!skipRow(r));
+  const nErr=rows.filter(r=>r.errors.length).length,nWarn=live.filter(r=>r.warnings.length).length,nOk=live.length-nWarn;
+  const nDup=rows.filter(r=>!r.errors.length&&r.existing).length;
+  let undo=null;try{const raw=localStorage.getItem(UNDO_KEY);if(raw){const m=raw.slice(0,300);undo={ts:(m.match(/"ts":"([^"]+)"/)||[])[1],file:(m.match(/"file":"((?:[^"\\]|\\.)*)"/)||[])[1],type:(m.match(/"type":"([^"]+)"/)||[])[1]}}}catch(e){}
+  const hdr=sh?(sh.rows[imp.hr]||[]):[];
+  const firstData=sh?(sh.rows.slice(imp.hr+1).find(r=>r&&r.some(c=>c!==''))||[]):[];
+  const colOpts=sel=>`<option value="-1"${sel==null||sel<0?' selected':''}>— not in file —</option>`+hdr.map((h,i)=>`<option value="${i}"${sel===i?' selected':''}>${colName(i)}: ${esc(String(h).slice(0,40)||'(blank)')}</option>`).join('');
+  const missingReq=T.fields.filter(f=>f.req&&(imp.map[f.k]==null||imp.map[f.k]<0));
+  $('#page-import').innerHTML=`
+  <div class="section-header"><div><div class="section-title">Import from Excel</div><div class="section-sub">Load your existing spreadsheets (.xlsx or .csv): aircraft, utilisation, ADs/SBs, components, maintenance tasks and deferred defects.</div></div>
+  <div style="display:flex;gap:8px"><button class="btn btn-outline btn-sm" onclick="downloadTemplate(true)">⬇ Excel template (all sheets)</button></div></div>
+  ${undo?`<div class="callout callout-amber mb-16" style="display:flex;justify-content:space-between;align-items:center;gap:12px"><span>Last import: <b>${esc(undo.file||'')}</b> (${esc(undo.type||'')}) on ${undo.ts?new Date(undo.ts).toLocaleString('en-GB'):''}. You can undo it.</span><button class="btn btn-outline btn-sm" onclick="undoImport()">↶ Undo last import</button></div>`:''}
+  <div class="card mb-16"><div class="card-header"><span class="card-title">1 · What are you importing?</span></div><div class="card-body">
+    <div style="display:flex;gap:8px;flex-wrap:wrap">${IMP_ORDER.map((t,i)=>`<button class="btn ${t===imp.type?'btn-primary':'btn-outline'} btn-sm" onclick="setImpType('${t}')">${i+1}. ${IMP[t].label} <span class="mono" style="opacity:.7">(${db[IMP[t].coll].length})</span></button>`).join('')}</div>
+    <div class="text-muted mt-12">${esc(T.help)} Required columns: ${T.fields.filter(f=>f.req).map(f=>'<b>'+esc(f.l)+'</b>').join(', ')}.</div>
+    <div class="mt-12"><button class="btn-link" style="padding:0" onclick="downloadTemplate(false)">⬇ Download an Excel template for ${esc(T.label)} only</button></div>
+  </div></div>
+  <div class="card mb-16"><div class="card-header"><span class="card-title">2 · Choose your file</span></div><div class="card-body"><div class="inline-form">
+    <div class="form-group"><label class="form-label">File</label><button class="btn btn-outline" onclick="$('#impFile').click()">📂 ${imp.file?esc(imp.file):'Choose .xlsx or .csv…'}</button></div>
+    ${imp.sheets.length?`<div class="form-group"><label class="form-label">Sheet</label><select class="form-select" onchange="selectSheet(+this.value);renderImport()">${imp.sheets.map((s,i)=>`<option value="${i}"${i===imp.si?' selected':''}>${esc(s.name)} (${s.rows.length} rows)</option>`).join('')}</select></div>
+    <div class="form-group"><label class="form-label">Header row</label><input class="form-input form-mono" type="number" min="1" style="width:90px" value="${imp.hr+1}" onchange="imp.hr=Math.max(0,(+this.value||1)-1);autoMap();renderImport()"></div>`:''}
+  </div>${!imp.sheets.length?'<div class="text-muted mt-12">The file is read here in your browser and is not uploaded anywhere. Old .xls files: open them in Excel and save as .xlsx first.</div>':''}</div></div>
+  ${sh?`
+  <div class="card mb-16"><div class="card-header"><span class="card-title">3 · Match columns</span><span class="text-muted">Matched automatically by column name. Check and correct.</span></div><div class="card-body">
+    ${missingReq.length?`<div class="callout callout-red mb-16">Required column not matched: ${missingReq.map(f=>esc(f.l)).join(', ')}.</div>`:''}
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px 16px">
+    ${T.fields.map(f=>{const ci=imp.map[f.k];const sample=ci!=null&&ci>=0?firstData[ci]:'';return `<div class="form-group"><label class="form-label">${esc(f.l)}${f.req?' <span class="text-red">*</span>':''}</label><select class="form-select" onchange="imp.map['${f.k}']=+this.value;renderImport()">${colOpts(ci)}</select>${ci!=null&&ci>=0?`<div class="form-hint mono">e.g. ${esc(String(sample??'').slice(0,40))||'(blank)'}</div>`:''}</div>`}).join('')}
+    </div></div></div>
+  <div class="card"><div class="card-header"><span class="card-title">4 · Check and import</span>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">${badge('ok',nOk+' ready')}${badge('soon',nWarn+' with warnings')}${badge('overdue',nErr+' with errors')}${nDup&&(imp.mode==='skip'||imp.type==='util')?badge('na',nDup+' skipped'):''}
+    ${nDup?`<select class="form-select" style="width:auto;font-size:12px;padding:4px 8px" onchange="imp.mode=this.value;renderImport()"><option value="skip"${imp.mode==='skip'?' selected':''}>${nDup} already exist: skip them</option>${imp.type!=='util'?`<option value="update"${imp.mode==='update'?' selected':''}>${nDup} already exist: update them</option>`:''}</select>`:''}
+    <button class="btn btn-primary btn-sm" onclick="runImport()" ${live.length?'':'disabled style="opacity:.5;cursor:not-allowed"'}>Import ${live.length} row(s)</button></div></div>
+    ${imp.type!=='aircraft'&&!db.aircraft.length?'<div class="callout callout-red" style="margin:14px 20px 0">No aircraft registered yet. Import the Aircraft sheet first.</div>':''}
+    ${table(['Row','Status','Item','Messages'],rows.slice(0,300).map(r=>`<tr>
+      <td class="mono-cell">${r.row}</td>
+      <td>${r.errors.length?badge('overdue','Error'):r.existing?badge('na',imp.mode==='update'&&!r.noUpdate?'Update':'Exists — skip'):r.warnings.length?badge('soon','Warning'):badge('ok','Ready')}</td>
+      <td class="desc">${esc(rowSummary(r))}</td>
+      <td>${r.errors.map(e=>`<div class="text-red">✕ ${esc(e)}</div>`).join('')}${r.warnings.map(e=>`<div class="text-amber">⚠ ${esc(e)}</div>`).join('')}</td></tr>`),'No data rows found under the header row.')}
+    ${rows.length>300?`<div class="empty-state">Showing the first 300 of ${rows.length} rows. All valid rows will be imported.</div>`:''}
+  </div>`:''}`;
+}
+$('#impFile').addEventListener('change',e=>{onImportFile(e.target.files[0]);e.target.value=''});
+
+
+/* ---------- forms ---------- */
+let formCtx=null;
+function openForm(title,fields,values,onSave,opts={}){
+  formCtx={fields,onSave};
+  $('#formTitle').textContent=title;
+  $('#formBody').innerHTML=`<div class="form-grid">${fields.map(f=>f.sec!==undefined?`<div class="form-section" data-sec="${esc(f.sec)}">${esc(f.sec)}</div>`:fieldHtml(f,values[f.k])).join('')}</div>${opts.note?`<div class="form-note">${esc(opts.note)}</div>`:''}`;
+  $('#formSave').textContent=opts.saveLabel||'Save';
+  $('#formBody').oninput=$('#formBody').onchange=applyShow;
+  applyShow();openModal('formModal');
+  setTimeout(()=>{const el=$('#formBody input,#formBody select');if(el)el.focus()},50);
+}
+function fieldHtml(f,v){
+  const id='f_'+f.k;if(v===undefined||v===null)v=f.def??'';
+  let input;
+  if(f.type==='select')input=`<select class="form-select" id="${id}">${f.options.map(o=>{const [val,lab]=Array.isArray(o)?o:[o,o];return `<option value="${esc(val)}"${String(val)===String(v)?' selected':''}>${esc(lab)}</option>`}).join('')}</select>`;
+  else if(f.type==='textarea')input=`<textarea class="form-input" id="${id}" rows="2">${esc(v)}</textarea>`;
+  else input=`<input class="form-input${f.mono?' form-mono':''}" id="${id}" type="${f.type||'text'}"${f.type==='number'?' step="any"':''} value="${esc(v)}" placeholder="${esc(f.ph||'')}">`;
+  return `<div class="form-group${f.full?' full':''}" data-k="${f.k}"><label class="form-label" for="${id}">${esc(f.label)}${f.req?' *':''}</label>${input}${f.hint?`<div class="form-hint">${esc(f.hint)}</div>`:''}</div>`;
+}
+function formVals(){
+  const o={};formCtx.fields.forEach(f=>{if(f.sec!==undefined)return;const el=document.getElementById('f_'+f.k);let v=el.value.trim();if(f.type==='number')v=v===''?null:Number(v);o[f.k]=v});return o;
+}
+function applyShow(){
+  const v=formVals(),body=$('#formBody');
+  formCtx.fields.forEach(f=>{if(!f.show)return;const el=f.sec!==undefined?body.querySelector(`[data-sec="${CSS.escape(f.sec)}"]`):body.querySelector(`[data-k="${f.k}"]`);if(el)el.style.display=f.show(v)?'':'none'});
+}
+function submitForm(){
+  const v=formVals();
+  formCtx.fields.forEach(f=>{if(f.sec===undefined&&f.show&&!f.show(v))v[f.k]=f.type==='number'?null:''});
+  for(const f of formCtx.fields){
+    if(f.sec!==undefined||!f.req)continue;
+    if(f.show&&!f.show(v))continue;
+    if(v[f.k]===''||v[f.k]===null){showToast(`${f.label} is required`,'red');document.getElementById('f_'+f.k).focus();return}
+  }
+  for(const f of formCtx.fields){if(f.type==='number'&&num(v[f.k])&&v[f.k]<0){showToast(`${f.label} cannot be negative`,'red');return}}
+  const err=formCtx.onSave(v);
+  if(err){showToast(err,'red');return}
+  closeModal('formModal');save();render();showToast('Saved','green');
+}
+function openModal(id){$('#'+id).classList.add('open')}
+function closeModal(id){$('#'+id).classList.remove('open')}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal('formModal');if(e.key==='Enter'&&$('#formModal').classList.contains('open')&&e.target.tagName==='INPUT'){e.preventDefault();submitForm()}});
+
+/* ---------- files ---------- */
+function downloadBlob(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
+function downloadCSV(name,headers,rows){
+  const q=v=>{v=v??'';v=String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+  const csv='\ufeff'+[headers,...rows].map(r=>r.map(q).join(',')).join('\r\n');
+  downloadBlob(new Blob([csv],{type:'text/csv;charset=utf-8'}),`icams-${name}-${state.ac?acReg(state.ac)+'-':''}${todayISO()}.csv`);
+}
+
+/* ---------- toast ---------- */
+let toastTimer;
+function showToast(msg,type=''){
+  const t=$('#toast');t.textContent=msg;t.className='toast'+(type?' toast-'+type:'');
+  void t.offsetWidth;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),type==='amber'||type==='red'?5000:2600);
+}
+
+/* ---------- demo data (dates relative to today, so it always looks current) ---------- */
+function seed(){
+  const T=todayISO(),R=rng(20260617);
+  const d={version:1,settings:{...DEFAULT_SETTINGS},aircraft:[],util:[],components:[],ads:[],tasks:[],defects:[],arcs:[],records:[],audit:[],seq:{dd:0}};
+  const totals={};
+  const mkAc=(reg,type,msn,engine,targetFH,targetFC,fhDay,fcPerFh)=>{
+    const id=uid();let sFH=0,sFC=0,page=4000+Math.floor(R()*3000);
+    for(let i=90;i>=1;i--){
+      if(R()<0.07)continue;
+      const fh=Math.round(fhDay*(0.75+R()*0.5)*10)/10,fc=Math.max(1,Math.round(fh*fcPerFh));
+      sFH+=fh;sFC+=fc;d.util.push({id:uid(),acId:id,date:addDays(T,-i),fh,fc,ref:'TL-'+(page++),by:'demo'});
+    }
+    d.aircraft.push({id,reg,type,msn,engine,operator:'Demo Air Sdn Bhd',camoRef:'MY.CAMO.DEMO',baseDate:addDays(T,-90),baseFH:Math.round((targetFH-sFH)*10)/10,baseFC:targetFC-sFC,planFH:fhDay,planFC:Math.round(fhDay*fcPerFh*10)/10});
+    totals[id]={fh:targetFH,fc:targetFC};return id;
+  };
+  const AXX=mkAc('9M-AXX','Boeing 737-800','34829','CFM56-7B27',18432,12190,13.5,0.66);
+  const BYY=mkAc('9M-BYY','Airbus A320-200','5617','CFM56-5B4/P',22105,15830,12.9,0.72);
+  const CZZ=mkAc('9M-CZZ','ATR 72-600','1312','PW127M',8774,6210,7.3,0.71);
+  const tot=id=>totals[id];
+  const rec=(acId,kind,itemId,ref,desc,date,fh,fc,crs)=>d.records.push({id:uid(),acId,kind,itemId,ref,desc,date,fh:Math.round(fh*10)/10,fc:Math.round(fc),crs,wo:'WO-'+crs.slice(-4),org:'Demo Aero Services (AMO)',certBy:'Demo B1 engineer',by:'demo',entered:date,late:false});
+  const back=(acId,days)=>{const ac=d.aircraft.find(a=>a.id===acId);return {date:addDays(T,-days),fh:tot(acId).fh-days*ac.planFH,fc:tot(acId).fc-Math.round(days*ac.planFC)}};
+
+  // Components: install refs chosen so current usage matches the target
+  const comp=(acId,o)=>{const t=tot(acId),ac=d.aircraft.find(a=>a.id===acId),c={id:uid(),acId,installDate:addDays(T,-o.instDays),...o.base};
+    const fhSince=Math.round(o.instDays*ac.planFH),fcSince=Math.round(o.instDays*ac.planFC);
+    if(num(o.base.limitFH)){c.acFHInstall=Math.round((t.fh-fhSince)*10)/10;c.tsnInstall=o.usedFH-fhSince}
+    if(num(o.base.limitFC)){c.acFCInstall=t.fc-fcSince;c.csnInstall=o.usedFC-fcSince}
+    d.components.push(c)};
+  comp(AXX,{instDays:300,usedFC:17020,base:{name:'Main L/G Shock Strut — Left',pn:'DEMO-3211-01',sn:'MLG-L-0921',ata:'32-11',position:'LH',limitFC:20000}});
+  comp(AXX,{instDays:400,usedFC:19180,base:{name:'HPT Stage 1 Disk — Engine 1',pn:'DEMO-7250-11',sn:'HPT1-55120',ata:'72-50',position:'Eng 1',limitFC:20000}});
+  comp(AXX,{instDays:500,usedFC:9100,base:{name:'Nose L/G Assembly (overhaul)',pn:'DEMO-3221-05',sn:'NLG-0388',ata:'32-21',position:'NLG',limitFC:21000,limitMonths:120,mfgDate:addMonths(T,-111)}});
+  comp(BYY,{instDays:600,usedFC:21300,base:{name:'Fan Disk — Engine 2',pn:'DEMO-7221-02',sn:'FD-77810',ata:'72-21',position:'Eng 2',limitFC:30000}});
+  comp(BYY,{instDays:200,base:{name:'Fire Extinguisher Bottle — Engine (hydrostatic test)',pn:'DEMO-2621-30',sn:'FEB-1184',ata:'26-21',position:'Eng 1',limitMonths:120,mfgDate:addMonths(T,-110)}});
+  comp(CZZ,{instDays:600,usedFH:5820,base:{name:'Propeller Blade Set — Engine 1 (TBO)',pn:'DEMO-6110-04',sn:'PB-ATR-4471',ata:'61-10',position:'Eng 1',limitFH:12000}});
+  comp(CZZ,{instDays:540,base:{name:'ELT Battery Pack',pn:'DEMO-2562-01',sn:'ELTB-3092',ata:'25-62',position:'Aft cabin',limitMonths:72,mfgDate:addMonths(T,-18)}});
+
+  // ADs / SBs
+  const ad=(acId,o,last)=>{const a={id:uid(),acId,docType:'AD',applicable:'Applicable',compliance:'One-time',terminated:'No',sbDecision:'',lastDone:null,...o};
+    if(last){a.lastDone={date:last.date,fh:Math.round(last.fh*10)/10,fc:Math.round(last.fc)};rec(acId,a.docType,a.id,a.ref,a.subject,last.date,last.fh,last.fc,'CRS-'+Math.floor(10000+R()*89999))}
+    d.ads.push(a)};
+  const lb=back(BYY,40);lb.fh=tot(BYY).fh-520;
+  ad(BYY,{ref:'AD 2024-0912',authority:'EASA',subject:'Engine fan blade ultrasonic inspection',ata:'72',compliance:'Recurring',intFH:500,moc:'Per SB CFM56-5B 72-0xxx'},lb);
+  ad(AXX,{ref:'AD 2025-0305',authority:'EASA',subject:'APU fire detection loop resistance check',ata:'26',firstDate:addDays(T,8)});
+  ad(AXX,{ref:'AD 2025-11-22',authority:'FAA',subject:'Elevator trim tab attach bolt inspection',ata:'55',firstDate:addDays(T,23),firstFC:tot(AXX).fc+400});
+  ad(AXX,{ref:'SB 737-28-1041',docType:'SB',authority:'OEM',subject:'Fuel quantity indication system software update',ata:'28',sbDecision:'Embody',moc:'SB 737-28-1041 Rev 1'},back(AXX,95));
+  ad(BYY,{ref:'AD 2024-0218',authority:'EASA',subject:'Main landing gear trunnion pin inspection',ata:'32',compliance:'Recurring',intDays:730,intFC:6000},back(BYY,150));
+  ad(BYY,{ref:'AD 2023-0915',authority:'EASA',subject:'Bleed air duct strap replacement',ata:'36'},back(BYY,320));
+  ad(CZZ,{ref:'SB ATR72-32-1073',docType:'SB',authority:'OEM',subject:'Nose gear steering actuator seal replacement',ata:'32',sbDecision:'Embody'},back(CZZ,190));
+  ad(CZZ,{ref:'AD 2025-0714',authority:'EASA',subject:'Windshield heated panel wiring inspection',ata:'30',compliance:'Recurring',intMonths:12},back(CZZ,290));
+  ad(CZZ,{ref:'AD 2025-0803',authority:'CAAM',subject:'Cargo door latch actuator inspection',ata:'52',applicable:'Not applicable',naReason:'MSN 1312 outside effectivity (post-mod 5210 embodied at production)'});
+  ad(AXX,{ref:'SB 737-25-1622',docType:'SB',authority:'OEM',subject:'Lavatory smoke detector bracket improvement (optional)',ata:'25',sbDecision:'Pending evaluation'});
+
+  // Maintenance programme tasks
+  const task=(acId,o,remain)=>{const ac=d.aircraft.find(a=>a.id===acId),t=tot(acId),x={id:uid(),acId,ampRev:o.ampRev||'Rev 7',...o};
+    let L;if(remain.u==='FH'){const fhAgo=o.intFH-remain.v;L={fh:t.fh-fhAgo,fc:t.fc-Math.round(fhAgo*ac.planFC/ac.planFH),date:addDays(T,-Math.round(fhAgo/ac.planFH))}}
+    else if(remain.u==='FC'){const fcAgo=o.intFC-remain.v;L={fc:t.fc-fcAgo,fh:t.fh-fcAgo*ac.planFH/ac.planFC,date:addDays(T,-Math.round(fcAgo/ac.planFC))}}
+    else{const dAgo=o.intDays-remain.v;L={date:addDays(T,-dAgo),fh:t.fh-dAgo*ac.planFH,fc:t.fc-Math.round(dAgo*ac.planFC)}}
+    x.lastDone={date:L.date,fh:Math.round(L.fh*10)/10,fc:Math.round(L.fc)};rec(acId,'Task',x.id,x.ref,x.desc,L.date,L.fh,L.fc,'CRS-'+Math.floor(10000+R()*89999));d.tasks.push(x)};
+  task(AXX,{ref:'05-A-CHECK',desc:'A-check package',ata:'05',pkg:'A-check',intFH:600,intDays:120},{u:'FH',v:68});
+  task(AXX,{ref:'49-110-01',desc:'APU inlet door actuator lubrication',ata:'49',intFH:100},{u:'FH',v:48});
+  task(AXX,{ref:'32-410-02',desc:'Main wheel brake wear pin check',ata:'32',intFC:400},{u:'FC',v:150});
+  task(BYY,{ref:'79-210-01',desc:'Engine oil filter replacement',ata:'79',intFH:200},{u:'FH',v:105});
+  task(BYY,{ref:'32-420-01',desc:'Brake wear pin check',ata:'32',intFC:500},{u:'FC',v:270});
+  task(BYY,{ref:'35-110-03',desc:'Crew oxygen bottle pressure check',ata:'35',intDays:30},{u:'days',v:12});
+  task(CZZ,{ref:'05-A-CHECK',desc:'A-check package',ata:'05',pkg:'A-check',intFH:500,intDays:120},{u:'FH',v:226});
+  task(CZZ,{ref:'61-120-01',desc:'Propeller dynamic balance check',ata:'61',intFH:1200},{u:'FH',v:526});
+  task(CZZ,{ref:'25-620-01',desc:'ELT operational test',ata:'25',intDays:365},{u:'days',v:140});
+
+  // Deferred defects
+  const def=(acId,o)=>{const x={id:uid(),acId,status:'Open',procs:'N/A',ref:'DD-'+String(++d.seq.dd).padStart(4,'0'),...o};d.defects.push(x);return x};
+  def(BYY,{desc:'Pack 1 flow control valve failed closed',ata:'21-51',melRef:'21-51-01',cat:'A',catADays:2,raisedDate:addDays(T,-1),techLog:'TL-'+(5000+Math.floor(R()*900)),procs:'Yes'});
+  def(BYY,{desc:'Bleed 1 overpressure valve position indication intermittent',ata:'36-11',melRef:'36-11-02',cat:'C',raisedDate:addDays(T,-3),procs:'Yes'});
+  def(BYY,{desc:'Hydraulic system B low-level indication intermittent',ata:'29-31',melRef:'29-31-01',cat:'B',raisedDate:addDays(T,-1),procs:'Yes'});
+  const c1=def(AXX,{desc:'Fwd cabin zone temperature controller fault',ata:'21-61',melRef:'21-61-01',cat:'C',raisedDate:addDays(T,-24)});
+  c1.status='Closed';c1.closedDate=addDays(T,-21);c1.closedCrs='CRS-30411';rec(AXX,'Defect',c1.id,c1.ref,'Rectified: '+c1.desc,c1.closedDate,tot(AXX).fh-21*13.5,tot(AXX).fc-187,'CRS-30411');
+  const c2=def(AXX,{desc:'Fwd cabin zone temperature controller fault — recurred',ata:'21-61',melRef:'21-61-01',cat:'C',raisedDate:addDays(T,-11)});
+  c2.status='Closed';c2.closedDate=addDays(T,-9);c2.closedCrs='CRS-30587';rec(AXX,'Defect',c2.id,c2.ref,'Rectified: '+c2.desc,c2.closedDate,tot(AXX).fh-9*13.5,tot(AXX).fc-80,'CRS-30587');
+  def(AXX,{desc:'Fwd cabin zone temperature controller fault — third occurrence',ata:'21-61',melRef:'21-61-01',cat:'C',raisedDate:addDays(T,-2)});
+  def(AXX,{desc:'No. 3 galley power inoperative',ata:'25-32',melRef:'25-32-01',cat:'D',raisedDate:addDays(T,-16)});
+  def(AXX,{desc:'Passenger seat 14F recline locked',ata:'25-21',melRef:'25-21-03',cat:'C',raisedDate:addDays(T,-4)});
+
+  // ARCs
+  const arc=(acId,issueAgo,ref,status,doneCount)=>{const issue=addDays(T,-issueAgo);d.arcs.push({id:uid(),acId,ref,issueDate:issue,expiryDate:addDays(addMonths(issue,12),-1),issueType:'Issued by CAMO',signatory:'Demo ARC signatory',camo:'MY.CAMO.DEMO',surveyStatus:status,checklist:ARC_CHECKLIST.map((t,i)=>({t,s:i<doneCount?'done':i<doneCount+2&&status!=='Complete'?'prog':status==='Complete'?'done':'todo'}))})};
+  arc(AXX,216,'MY-ARC-2025-0441','Complete',12);
+  arc(BYY,300,'MY-ARC-2025-0389','In progress',5);
+  arc(CZZ,92,'MY-ARC-2026-0102','Complete',12);
+
+  d.audit.push({id:uid(),ts:new Date().toISOString(),user:'system',action:'Seed',entity:'System',summary:'Demo data loaded (fictional operator and aircraft)'});
+  return d;
+}
+
+/* ---------- boot ---------- */
+window.addEventListener('error',e=>showToast('Error: '+e.message,'red'));
+document.getElementById('nav').addEventListener('click',e=>{const it=e.target.closest('.nav-item');if(it)nav(it.dataset.page)});
+$('#acSelector').addEventListener('click',()=>$('#acMenu').classList.toggle('open'));
+document.addEventListener('click',e=>{if(!e.target.closest('#acSelector')&&!e.target.closest('#acMenu'))$('#acMenu').classList.remove('open')});
+$('#formModal').addEventListener('click',e=>{if(e.target.id==='formModal')closeModal('formModal')});
+load();
+nav('dashboard');
+</script>
+</body>
+</html>

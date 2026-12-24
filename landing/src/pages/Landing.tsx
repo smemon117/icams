@@ -6,6 +6,7 @@ import {Button} from '@astryxdesign/core/Button';
 import {Link} from '@astryxdesign/core/Link';
 import {ProgressBar} from '@astryxdesign/core/ProgressBar';
 import {AircraftHero, PlaneGlyph} from './Aircraft';
+import {Approach} from './Approach';
 
 const APP = 'iCAMS.html';
 const REPO = 'https://github.com/smemon117/icams';
@@ -248,6 +249,8 @@ export default function Landing() {
           <AircraftHero />
 
         </section>
+
+        <Approach />
 
         <Chapter />
 

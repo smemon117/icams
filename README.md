@@ -2,7 +2,9 @@
 
 iCAMS is a single-file, offline web app for small aircraft operators and CAMOs (Continuing Airworthiness Management Organisations) running a handful of aircraft with a one- or two-person team. It follows the structure of EASA Part-M / CAAM Part M (CAD 6801/6802).
 
-Open `iCAMS.html` in Chrome or Edge. There is nothing to install and no server, and it works without an internet connection.
+**Live app:** https://smemon117.github.io/icams/
+
+You can also download `iCAMS.html` and open it in Chrome or Edge. There is nothing to install and no server, and it works without an internet connection. Data entered on the live site stays in your own browser; nothing is sent to a server.
 
 ## Features
 

@@ -3,3 +3,5 @@ icams-backup-*.json
 icams-*.csv
 .DS_Store
 Thumbs.db
+.claude/
+.hallmark/

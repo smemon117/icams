@@ -2,7 +2,7 @@
 
 iCAMS is a single-file, offline web app for small aircraft operators and CAMOs (Continuing Airworthiness Management Organisations) running a handful of aircraft with a one- or two-person team. It follows the structure of EASA Part-M / CAAM Part M (CAD 6801/6802).
 
-**Live app:** https://smemon117.github.io/icams/
+**Website:** https://smemon117.github.io/icams/ · **Live app:** https://smemon117.github.io/icams/iCAMS.html
 
 You can also download `iCAMS.html` and open it in Chrome or Edge. There is nothing to install and no server, and it works without an internet connection. Data entered on the live site stays in your own browser; nothing is sent to a server.
 
@@ -34,6 +34,10 @@ The demo data uses a fictional operator and aircraft, dated relative to today. U
 - Single user: there is no login. The name in Settings is written to records and the audit trail.
 - The AD compliance report follows the information in CAAM's AD Monthly Compliance Status form, not its exact layout. Check it against the current official template before you submit it.
 - Old `.xls` files are not supported; save them as `.xlsx` first.
+
+## Landing page
+
+The landing page source is in `landing/` (React + Astryx design system, built with Vite and prerendered to static HTML). `npm run publish` inside `landing/` rebuilds it and copies the output (`index.html`, `assets/`) to the repository root that GitHub Pages serves. Design notes: `PRODUCT.md`.
 
 ## Disclaimer
 

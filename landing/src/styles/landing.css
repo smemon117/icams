@@ -36,27 +36,76 @@ body { background: var(--color-paper); }
 @media (max-width: 48rem) { .nav__links a:not([class*="astryx"]) { display: none; } }
 .nav__links a:not([class*="astryx"]):active, .wordmark:active { color: var(--color-accent); opacity: 0.8; }
 
-/* ---------- hero: Corridor ---------- */
-.hero { min-height: calc(100dvh - var(--nav-h)); display: flex; flex-direction: column; justify-content: center; gap: var(--space-2xl); padding-block: var(--space-2xl) var(--space-xl); }
-.hero__copy { max-width: 46rem; margin-inline: auto; }
-.hero__copy h1 { max-width: 16ch; font-size: var(--text-display); line-height: 1.02; overflow-wrap: break-word; min-width: 0; }
-.hero__copy p { max-width: var(--measure-hero); color: var(--color-ink-2); font-size: var(--text-lead); }
+/* ---------- hero: Stage, the aircraft is the signature ---------- */
+.hero { min-height: calc(100dvh - var(--nav-h)); display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); align-items: center; gap: var(--space-2xl); padding-block: var(--space-xl); }
+.hero__copy { max-width: 34rem; }
+.hero__copy h1 { max-width: 13.5ch; font-size: clamp(2.75rem, 3.6vw + 1rem, 4.75rem); line-height: 1.02; overflow-wrap: break-word; min-width: 0; }
+.hero__copy p { max-width: 36ch; color: var(--color-ink-2); font-size: var(--text-lead); }
+@media (max-width: 60rem) { .hero { grid-template-columns: minmax(0, 1fr); min-height: 0; padding-block: var(--space-2xl); } }
 
 /* hairline panels cut from one surface */
 .panels { display: grid; gap: var(--rule-hair); background: var(--color-rule); color: var(--color-ink); border: var(--rule-hair) solid var(--color-rule); border-radius: var(--radius-card); overflow: hidden; }
 .panel { background: var(--color-paper-2); color: var(--color-ink); padding: var(--space-lg); display: flex; flex-direction: column; gap: var(--space-xs); min-width: 0; }
-.signature { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr); width: 100%; max-width: 64rem; margin-inline: auto; }
-@media (max-width: 48rem) { .signature { grid-template-columns: minmax(0, 1fr); } }
 
-/* hero entrance, once on load */
+/* the aircraft */
+.craft { position: relative; margin: 0; aspect-ratio: 1.4; width: 100%; }
+.craft__svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.craft__lines path, .craft__lines rect { fill: none; stroke: var(--color-ink-2); stroke-width: 2.2; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.craft__lines .draw--fine { stroke: var(--color-rule-2); stroke-width: 1.4; }
+.craft__lines .detail path { fill: none; stroke: var(--color-rule-2); stroke-width: 1.2; }
+.craft__fill > * { fill: var(--color-paper-2); stroke: none; }
+.guide { fill: none; stroke: var(--color-rule); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.guide--centre { stroke-dasharray: 10 6 2 6; }
+.craft__span { position: absolute; left: 50%; top: 99%; transform: translate(-50%, -50%); padding-inline: var(--space-xs); background: var(--color-paper); color: var(--color-muted); font-size: var(--text-xs); }
+.zone { stroke: none; }
+.zone--amber { fill: var(--color-accent-soft); }
+.zone--ok { fill: var(--color-ok-soft); }
+.leader polyline { fill: none; stroke-width: 1.2; vector-effect: non-scaling-stroke; }
+.leader--amber polyline { stroke: var(--color-accent); } .leader--amber circle { fill: var(--color-accent); }
+.leader--ok polyline { stroke: var(--color-ok); } .leader--ok circle { fill: var(--color-ok); }
+.craft__scan { fill: var(--color-cool); opacity: 0; }
+.craft__tag { position: absolute; left: 50%; bottom: -2.5rem; transform: translateX(-50%); white-space: nowrap; font-size: var(--text-sm); color: var(--color-muted); }
+.callout { position: absolute; top: var(--y); width: 18.5%; transform: translateY(-50%); display: grid; gap: 1px; font-size: var(--text-sm); line-height: 1.3; }
+.callout--left { left: 0; text-align: right; justify-items: end; }
+.callout--right { left: 81.5%; }
+.callout__ata { color: var(--color-muted); font-size: var(--text-xs); }
+.callout__part { color: var(--color-ink); font-weight: 500; }
+@media (max-width: 48rem) {
+  .craft { aspect-ratio: auto; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-md); }
+  .craft__svg { position: relative; grid-column: 1 / -1; aspect-ratio: 1.4; height: auto; }
+  .craft__leaders, .craft__tag, .craft__span { display: none; }
+  .callout, .callout--left, .callout--right { position: static; width: auto; transform: none; text-align: left; justify-items: start; padding-top: var(--space-xs); border-top: var(--rule-hair) solid var(--color-rule); }
+}
+
+/* entrance: the airframe draws itself, the zones fill, one inspection sweep, then the callouts */
 @media (prefers-reduced-motion: no-preference) {
-  .js .hero__copy > *, .js .signature { animation: rise var(--dur-long) var(--ease-out) both; }
+  .js .craft__lines .draw { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw 1.4s var(--ease-in-out) forwards; animation-delay: calc(var(--d, 0) * 180ms + 150ms); }
+  .js .craft__lines .detail { opacity: 0; animation: fade 600ms var(--ease-out) 1.5s forwards; }
+  .js .craft__fill, .js .craft__guides, .js .craft__span { opacity: 0; animation: fade 900ms var(--ease-out) 1.2s forwards; }
+  .js .craft__zones { opacity: 0; animation: fade 700ms var(--ease-out) 1.6s forwards; }
+  .js .craft__scan { transform-box: view-box; animation: scan 1.6s var(--ease-in-out) 1.7s 1 both; }
+  .js .leader polyline { stroke-dasharray: 1200; stroke-dashoffset: 1200; animation: leader 700ms var(--ease-out) forwards; }
+  .js .leader circle { opacity: 0; animation: fade 300ms var(--ease-out) forwards; }
+  .js .leader:nth-child(1) polyline, .js .leader:nth-child(1) circle { animation-delay: 2.3s; }
+  .js .leader:nth-child(2) polyline, .js .leader:nth-child(2) circle { animation-delay: 2.42s; }
+  .js .leader:nth-child(3) polyline, .js .leader:nth-child(3) circle { animation-delay: 2.52s; }
+  .js .leader:nth-child(4) polyline, .js .leader:nth-child(4) circle { animation-delay: 2.6s; }
+  .js .callout { animation: rise var(--dur-long) var(--ease-out) both; animation-delay: calc(2.5s + var(--i) * 90ms); }
+  .js .craft__tag { animation: fade 600ms var(--ease-out) 2.9s both; }
+  .js .hero__copy > * { animation: rise var(--dur-long) var(--ease-out) both; }
   .js .hero__copy > :nth-child(2) { animation-delay: 60ms; }
   .js .hero__copy > :nth-child(3) { animation-delay: 110ms; }
   .js .hero__copy > :nth-child(4) { animation-delay: 150ms; }
-  .js .signature { animation-delay: 220ms; }
 }
+@media (prefers-reduced-motion: no-preference) and (min-width: 48.01rem) {
+  .js .callout--left, .js .callout--right { animation-name: rise-c; }
+}
+@keyframes draw { to { stroke-dashoffset: 0; } }
+@keyframes leader { to { stroke-dashoffset: 0; } }
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes scan { 0% { opacity: 0; transform: translateY(30px); } 12% { opacity: 0.85; } 88% { opacity: 0.85; } 100% { opacity: 0; transform: translateY(968px); } }
 @keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes rise-c { from { opacity: 0; transform: translateY(calc(-50% + 8px)); } to { opacity: 1; transform: translateY(-50%); } }
 
 /* ---------- pinned chapter (the one scroll pattern) ---------- */
 .chapter { position: relative; border-block: var(--rule-hair) solid var(--color-rule); background: var(--color-paper-3); }
@@ -91,6 +140,18 @@ body { background: var(--color-paper); }
   .js .chapter[data-step="1"] .stage--2 .was__new, .js .chapter[data-step="1"] .stage--3 .was__new, .js .chapter[data-step="2"] .stage--3 .was__new { opacity: 0; transform: translateY(6px); }
   .js .chapter[data-step="1"] .stage--2 .was__old { text-decoration-color: transparent; color: var(--color-ink-2); }
 }
+
+/* route strip: the aircraft flies the sector when the page is logged */
+.route { position: relative; padding-block: var(--space-md) var(--space-sm); }
+.route__svg { width: 100%; height: auto; display: block; overflow: visible; }
+.route__arc { fill: none; stroke: var(--color-rule-2); stroke-width: 1.5; stroke-dasharray: 6 7; vector-effect: non-scaling-stroke; }
+.route__apt { fill: var(--color-paper-2); stroke: var(--color-cool); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.route__ends { display: flex; justify-content: space-between; gap: var(--space-md); margin-top: var(--space-2xs); }
+.route__end { display: grid; gap: 0; }
+.route__end--b { text-align: right; }
+.plane__glyph { fill: var(--color-ink); }
+.route__flown { fill: none; stroke: var(--color-cool); stroke-width: 2; stroke-dasharray: 1; vector-effect: non-scaling-stroke; }
+@media (min-width: 60rem) { .js .chapter[data-step="0"] .stage--1 { opacity: 0.28; } }
 
 /* ---------- sections ---------- */
 .section { padding-block: var(--space-3xl); display: grid; gap: var(--space-2xl); }
@@ -133,6 +194,13 @@ body { background: var(--color-paper); }
 .diff__cell--bad { background: var(--color-bad-soft); color: var(--color-bad); text-decoration: line-through; text-decoration-thickness: 1px; }
 .diff__cell--ok { background: var(--color-ok-soft); color: var(--color-ok); }
 @media (max-width: 40rem) { .diff__row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .diff__row > :first-child { grid-column: 1 / -1; padding-bottom: 0; } .diff__row--head > :first-child { display: none; } }
+
+/* the line at night: one photograph, black and white, caption beneath */
+.line__fig { margin: 0; display: grid; gap: var(--space-sm); }
+.line__frame { aspect-ratio: 21 / 9; border-radius: var(--radius-card); }
+.line__frame > img { object-position: 30% 58%; }
+.line__cap { display: flex; justify-content: space-between; gap: var(--space-md); color: var(--color-muted); font-size: var(--text-sm); }
+@media (max-width: 40rem) { .line__frame { aspect-ratio: 4 / 3; } }
 
 /* needs */
 .needs__list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-xl) var(--gap-columns); }

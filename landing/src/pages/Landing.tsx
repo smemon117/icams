@@ -5,6 +5,7 @@ import {Text, Heading} from '@astryxdesign/core/Text';
 import {Button} from '@astryxdesign/core/Button';
 import {Link} from '@astryxdesign/core/Link';
 import {ProgressBar} from '@astryxdesign/core/ProgressBar';
+import {AircraftHero, PlaneGlyph} from './Aircraft';
 
 const APP = 'iCAMS.html';
 const REPO = 'https://github.com/smemon117/icams';
@@ -53,6 +54,8 @@ function DueList() {
 
 /* ---------- pinned chapter: one flight, three due points move ---------- */
 
+const ROUTE = 'M40,112 Q300,-8 560,112';
+
 const STEPS = [
   {n: 1, head: 'Log the flight', line: 'Hours and cycles from the tech log page.'},
   {n: 2, head: 'Due points move', line: 'Every limit counts down, whichever comes first.'},
@@ -62,12 +65,41 @@ const STEPS = [
 function Chapter() {
   // Server render shows the finished state (step 3); the client walks the steps on scroll.
   const [step, setStep] = useState(3);
+  const [flight, setFlight] = useState(1); // 0 at KUL, 1 landed at BKI
+  const flown = useRef(false);
+  const armed = useRef(false);
   const marks = useRef<(HTMLElement | null)[]>([]);
+
+  // Logging the flight flies the sector: the aircraft crosses the arc while the airframe hours count up.
+  useEffect(() => {
+    if (!armed.current || step < 1 || flown.current) return;
+    flown.current = true;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { setFlight(1); return; }
+    let raf = 0;
+    const t0 = performance.now() + 250;
+    const tick = (t: number) => {
+      const k = Math.min(1, Math.max(0, (t - t0) / 1600));
+      setFlight(k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2);
+      if (k < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [step]);
+
+  const hours = 18425.6 + 6.4 * flight;
+  const cycles = 12186 + Math.round(4 * flight);
+  // Position and heading on the quadratic route M40,112 Q300,-8 560,112
+  const u = flight, iu = 1 - u;
+  const px = iu * iu * 40 + 2 * iu * u * 300 + u * u * 560;
+  const py = iu * iu * 112 + 2 * iu * u * -8 + u * u * 112;
+  const heading = (Math.atan2(2 * iu * (-8 - 112) + 2 * u * (112 + 8), 2 * iu * (300 - 40) + 2 * u * (560 - 300)) * 180) / Math.PI;
 
   useEffect(() => {
     const wide = window.matchMedia('(min-width: 60rem)');
     if (!wide.matches || !('IntersectionObserver' in window)) return;
-    setStep(1);
+    armed.current = true;
+    setStep(0);
+    setFlight(0);
     const io = new IntersectionObserver(
       entries => {
         entries.forEach(e => {
@@ -109,13 +141,32 @@ function Chapter() {
             <Text color="secondary" size="sm">Boeing 737-800</Text>
           </div>
 
+          <div className="panel route" aria-label="Tech log TL-4512: four sectors between Kuala Lumpur and Kota Kinabalu">
+            <svg className="route__svg" viewBox="0 0 600 150" aria-hidden="true">
+              <path className="route__arc" d={ROUTE} />
+              <circle className="route__apt" cx="40" cy="112" r="6" />
+              <circle className="route__apt" cx="560" cy="112" r="6" />
+              <path className="route__flown" d={ROUTE} pathLength={1} style={{strokeDashoffset: 1 - flight} as React.CSSProperties} />
+              <g className="plane" transform={`translate(${px.toFixed(1)} ${py.toFixed(1)}) rotate(${heading.toFixed(1)})`}>
+                <PlaneGlyph />
+              </g>
+            </svg>
+            <span className="route__ends">
+              <span className="route__end"><span className="m">KUL</span><span className="label">Kuala Lumpur</span></span>
+              <span className="route__end route__end--b"><span className="m">BKI</span><span className="label">Kota Kinabalu</span></span>
+            </span>
+          </div>
+
           <div className="panel stage stage--1">
-            <span className="label">Tech log TL-4512</span>
+            <span className="label">Tech log TL-4512, four sectors</span>
             <div className="reading">
-              <Was from="18,425.6" to="18,432.0" unit="FH" />
+              <span className="was">
+                <span className="was__old m">18,425.6</span>
+                <span className="m">{hours.toLocaleString('en-US', {minimumFractionDigits: 1, maximumFractionDigits: 1})}&nbsp;FH</span>
+              </span>
             </div>
             <div className="kv">
-              <span className="label">Cycles</span><Was from="12,186" to="12,190" unit="FC" />
+              <span className="label">Cycles</span><span className="was"><span className="was__old m">12,186</span><span className="m">{cycles.toLocaleString('en-US')}&nbsp;FC</span></span>
               <span className="label">Logged by</span><M tone="amber">Duty engineer</M>
               <span className="label">At</span><M tone="cool">09:41</M>
             </div>
@@ -178,36 +229,24 @@ export default function Landing() {
       <main id="main">
         {/* Hero: Corridor */}
         <section className="hero container" aria-labelledby="hero-head">
-          <VStack gap={6} hAlign="center" className="hero__copy">
-            <Heading level={1} id="hero-head" type="display-1" justify="center" textWrap="balance">
+          <VStack gap={6} hAlign="start" className="hero__copy">
+            <Heading level={1} id="hero-head" type="display-1" textWrap="balance">
               Airworthiness, calculated from the tech log.
             </Heading>
-            <Text as="p" type="large" weight="normal" color="secondary" justify="center" textWrap="balance">
+            <Text as="p" type="large" weight="normal" color="secondary" textWrap="pretty">
               Free, offline compliance tracking for operators with a handful of aircraft.
             </Text>
-            <HStack gap={3} hAlign="center" wrap="wrap">
+            <HStack gap={3} wrap="wrap">
               <Button label="Open iCAMS" variant="primary" size="lg" href={APP} />
               <Button label="View the source" variant="secondary" size="lg" href={REPO} />
             </HStack>
-            <Text type="supporting" color="secondary" justify="center">
+            <Text type="supporting" color="secondary">
               Opens with a demo fleet. Your data stays in your browser.
             </Text>
           </VStack>
 
-          <div className="signature panels" aria-label="Sample reading">
-            <div className="panel">
-              <span className="label">9M-AXX airframe</span>
-              <span className="reading reading--hero"><span className="was__old m">18,425.6</span> 18,432.0&nbsp;FH</span>
-            </div>
-            <div className="panel">
-              <span className="label">Next due</span>
-              <span className="m">A-check in <M tone="amber">68.0&nbsp;FH</M></span>
-            </div>
-            <div className="panel">
-              <span className="label">Logged</span>
-              <span className="m"><M tone="amber">Duty engineer</M> <M tone="cool">09:41</M></span>
-            </div>
-          </div>
+          <AircraftHero />
+
         </section>
 
         <Chapter />
@@ -306,6 +345,31 @@ export default function Landing() {
           </div>
         </section>
 
+        {/* The line at night */}
+        <section className="section container line" aria-labelledby="line-head">
+          <VStack gap={3} className="section__head">
+            <Heading level={2} id="line-head">Ready before the first sector.</Heading>
+            <Text as="p" color="secondary">The due list is current the moment the night shift signs off.</Text>
+          </VStack>
+          <figure className="line__fig" data-reveal>
+            <div className="line__frame" data-slot="apron" data-alt="A wide-body airliner at a jet bridge at night, ground service vehicles on the apron">
+              <img
+                src="https://upload.wikimedia.org/wikipedia/commons/thumb/b/bc/Airliner_at_a_jet_bridge_at_Paris-Charles_de_Gaulle_Airport_at_night.jpg/1920px-Airliner_at_a_jet_bridge_at_Paris-Charles_de_Gaulle_Airport_at_night.jpg"
+                srcSet="https://upload.wikimedia.org/wikipedia/commons/thumb/b/bc/Airliner_at_a_jet_bridge_at_Paris-Charles_de_Gaulle_Airport_at_night.jpg/960px-Airliner_at_a_jet_bridge_at_Paris-Charles_de_Gaulle_Airport_at_night.jpg 960w, https://upload.wikimedia.org/wikipedia/commons/thumb/b/bc/Airliner_at_a_jet_bridge_at_Paris-Charles_de_Gaulle_Airport_at_night.jpg/1920px-Airliner_at_a_jet_bridge_at_Paris-Charles_de_Gaulle_Airport_at_night.jpg 1920w, https://upload.wikimedia.org/wikipedia/commons/thumb/b/bc/Airliner_at_a_jet_bridge_at_Paris-Charles_de_Gaulle_Airport_at_night.jpg/2560px-Airliner_at_a_jet_bridge_at_Paris-Charles_de_Gaulle_Airport_at_night.jpg 2560w"
+                sizes="(min-width: 90rem) 1312px, 100vw"
+                width={7159}
+                height={4592}
+                loading="lazy"
+                decoding="async"
+                alt="A wide-body airliner at a jet bridge at night, ground service vehicles on the apron"
+              />
+            </div>
+            <figcaption className="line__cap">
+              <span>Night turnaround, Paris-Charles de Gaulle.</span>
+            </figcaption>
+          </figure>
+        </section>
+
         {/* What it needs */}
         <section className="section container needs" id="needs" aria-labelledby="needs-head">
           <VStack gap={3} className="section__head">
@@ -353,6 +417,7 @@ export default function Landing() {
             <Link href={APP}>Open the app</Link>
             <Link href={REPO} isExternalLink>Source on GitHub</Link>
             <Text color="secondary" size="sm">Demo data is fictional. Not affiliated with CAAM or EASA.</Text>
+            <Text color="secondary" size="sm">Photograph: <Link href="https://commons.wikimedia.org/wiki/File:Airliner_at_a_jet_bridge_at_Paris-Charles_de_Gaulle_Airport_at_night.jpg" isExternalLink>Wilfredo Rodríguez</Link> (CC0, Wikimedia Commons)</Text>
           </HStack>
         </div>
       </footer>
